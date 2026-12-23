@@ -871,7 +871,7 @@ impl<RS: IntegralDomainSignature> PolynomialStructure<RS> {
     ) -> Polynomial<RS::Elem> {
         // The GCD (up to scalar mul) is the last subresultant pseudoremainder
         let (mut prs, _) = self.pseudo_remainder_subresultant_sequence(a, b);
-        prs.pop().unwrap()
+        prs.pop().unwrap_or_else(|| self.zero())
     }
 
     pub fn resultant(
@@ -893,7 +893,7 @@ impl<RS: IntegralDomainSignature> PolynomialStructure<RS> {
 
     pub fn is_squarefree(self: &Arc<Self>, p: &Polynomial<RS::Elem>) -> bool {
         let dp = self.derivative(p.clone());
-        self.degree(&self.subresultant_gcd(p.clone(), dp)).unwrap() == 0
+        self.degree(&self.subresultant_gcd(p.clone(), dp)) == Some(0)
     }
 
     pub fn discriminant(
@@ -1720,6 +1720,16 @@ mod tests {
         let (u, p3) = p2.factor_fav_assoc();
         assert_eq!(u.coeffs[0], Integer::from(-1));
         assert_eq!(p3.into_ergonomic(), 1 + 2 * x.pow(2));
+    }
+
+    #[test]
+    fn zero_polynomial_gcd_and_squarefreeness() {
+        let z = Polynomial::<Integer>::zero();
+        let x = Polynomial::<Integer>::var();
+        assert_eq!(Polynomial::subresultant_gcd(&z, &z), z);
+        assert_eq!(Polynomial::subresultant_gcd(&z, &x), x);
+        assert!(!z.is_squarefree());
+        assert!(x.is_squarefree());
     }
 
     #[test]
