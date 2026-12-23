@@ -23,8 +23,8 @@ pub trait PermutationsSignature<Set: SetSignature>: GroupSignature {
         Ok(self.compose_list(
             cycles
                 .into_iter()
-                .map(|cycle| self.new_cycle(cycle).unwrap())
-                .collect(),
+                .map(|cycle| self.new_cycle(cycle))
+                .collect::<Result<Vec<_>, _>>()?,
         ))
     }
 

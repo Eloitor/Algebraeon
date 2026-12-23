@@ -647,6 +647,13 @@ mod partition_tests {
     }
 
     #[test]
+    fn invalid_cycle_in_list_returns_error() {
+        type P = FinitelySupportedPermutation<i32>;
+        assert!(P::new_cycles(vec![vec![1, 2], vec![3, 3]]).is_err());
+        assert!(P::new_cycles(vec![vec![1, 2], vec![2, 3]]).is_ok());
+    }
+
+    #[test]
     fn test_composition_and_equal_2() {
         let a = FinitelySupportedPermutation::<i32>::new_perm(vec![(0, 0), (1, 2), (2, 1), (3, 3)])
             .unwrap();
