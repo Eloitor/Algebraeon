@@ -541,12 +541,18 @@ where
 
 impl<RS: RingEqSignature> MultiPolynomialStructure<RS> {
     pub fn reduce(&self, p: MultiPolynomial<RS::Elem>) -> MultiPolynomial<RS::Elem> {
-        MultiPolynomial::new(
-            p.terms
-                .into_iter()
-                .filter(|Term { coeff, .. }| !self.coeff_ring().is_zero(coeff))
-                .collect(),
-        )
+        // Variable maps can turn distinct monomials into like terms.
+        let mut p = MultiPolynomial::new(p.terms);
+        p.terms.dedup_by(|later, earlier| {
+            if later.monomial != earlier.monomial {
+                return false;
+            }
+            self.coeff_ring().add_mut(&mut earlier.coeff, &later.coeff);
+            true
+        });
+        p.terms
+            .retain(|term| !self.coeff_ring().is_zero(&term.coeff));
+        p
     }
 
     pub fn var_pow(&self, v: Variable, k: usize) -> MultiPolynomial<RS::Elem> {
@@ -563,6 +569,7 @@ impl<RS: RingEqSignature> MultiPolynomialStructure<RS> {
     }
 
     pub fn as_constant(&self, p: &MultiPolynomial<RS::Elem>) -> Option<RS::Elem> {
+        let p = self.reduce(p.clone());
         if p.terms.is_empty() {
             Some(self.coeff_ring().zero())
         } else if p.terms.len() == 1 {
@@ -578,7 +585,7 @@ impl<RS: RingEqSignature> MultiPolynomialStructure<RS> {
     }
 
     pub fn degree(&self, p: &MultiPolynomial<RS::Elem>) -> Option<usize> {
-        p.terms.iter().map(Term::degree).max()
+        self.reduce(p.clone()).terms.iter().map(Term::degree).max()
     }
 
     pub fn split_by_degree(
@@ -603,10 +610,8 @@ impl<RS: RingEqSignature> MultiPolynomialStructure<RS> {
         p: &MultiPolynomial<RS::Elem>,
         v: &Variable,
     ) -> MultiPolynomial<RS::Elem> {
-        if self.is_zero(p) {
-            self.zero()
-        } else {
-            let d = self.degree(p).unwrap();
+        let p = self.reduce(p.clone());
+        if let Some(d) = p.terms.iter().map(Term::degree).max() {
             let h = MultiPolynomial::new(
                 p.terms
                     .iter()
@@ -618,6 +623,8 @@ impl<RS: RingEqSignature> MultiPolynomialStructure<RS> {
             );
             debug_assert!(h.check_invariants().is_ok());
             h
+        } else {
+            self.zero()
         }
     }
 
@@ -872,6 +879,39 @@ mod tests {
         ]);
         let g = MultiPolynomial::sum(&[&x]);
         assert!(MultiPolynomial::try_divide(&f, &g).is_none());
+    }
+
+    #[test]
+    fn normalize_after_mapping_variables_or_coefficients() {
+        let z = MultiPolynomial::constant(Integer::ZERO);
+        assert_eq!(z.degree(), None);
+        let x = Variable::new("x");
+        let y = Variable::new("y");
+        let a = MultiPolynomial::<Integer>::var(x.clone());
+        let b = MultiPolynomial::<Integer>::var(y.clone());
+        let r = MultiPolynomial::<Integer>::structure();
+        let p = r.sub(&a, &b);
+        let swapped = p
+            .clone()
+            .apply_map_vars([(x.clone(), y.clone()), (y.clone(), x.clone())].into());
+        assert!(swapped.check_invariants().is_ok());
+        let zero = p.apply_map_vars([(x.clone(), x.clone()), (y, x)].into());
+        assert_eq!(zero, r.zero());
+        assert_eq!(zero.degree(), None);
+        assert_eq!(zero.as_constant(), Some(Integer::ZERO));
+        let p = MultiPolynomial::sum(&[a, MultiPolynomial::constant(Integer::TWO)]);
+        let constant = p.apply_map(|a| {
+            if a == &Integer::ONE {
+                Integer::ZERO
+            } else {
+                a.clone()
+            }
+        });
+        assert_eq!(constant.degree(), Some(0));
+        assert_eq!(
+            constant.homogenize(&Variable::new("t")),
+            MultiPolynomial::constant(Integer::TWO)
+        );
     }
 
     #[test]

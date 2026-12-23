@@ -319,9 +319,8 @@ impl<R: Clone> MultiPolynomial<R> {
     }
 
     pub fn apply_map_vars(self, f: HashMap<Variable, Variable>) -> MultiPolynomial<R> {
-        MultiPolynomial {
-            terms: self
-                .terms
+        MultiPolynomial::new(
+            self.terms
                 .into_iter()
                 .map(
                     |Term {
@@ -340,7 +339,7 @@ impl<R: Clone> MultiPolynomial<R> {
                     },
                 )
                 .collect(),
-        }
+        )
     }
 
     pub fn evaluate_var_zero(self, v: &Variable) -> MultiPolynomial<R> {
