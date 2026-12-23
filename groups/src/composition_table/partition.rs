@@ -88,14 +88,20 @@ impl<'a> GroupPartition<'a> {
         subsets: Vec<HashSet<usize>>,
     ) -> Result<Self, ()> {
         let classes = subsets;
-        let mut lookup = vec![0; group.size()];
+        let mut lookup = vec![usize::MAX; group.size()];
         for (class_idx, class) in classes.iter().enumerate() {
+            if class.is_empty() {
+                return Err(());
+            }
             for x in class {
-                if *x >= group.size() {
+                if *x >= group.size() || lookup[*x] != usize::MAX {
                     return Err(());
                 }
                 lookup[*x] = class_idx;
             }
+        }
+        if lookup.contains(&usize::MAX) {
+            return Err(());
         }
         let partition = Self {
             group,
