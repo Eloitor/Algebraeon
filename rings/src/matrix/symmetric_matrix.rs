@@ -33,12 +33,8 @@ impl<Set: Debug + Clone + PartialEq> SymmetricMatrix<Set> {
             let mut row = Vec::with_capacity(r);
             for c in 0..(r + 1) {
                 let a = make_entry(r, c);
-                #[cfg(debug_assertions)]
-                {
-                    let b = make_entry(c, r);
-                    if a != b {
-                        return None;
-                    }
+                if r != c && a != make_entry(c, r) {
+                    return None;
                 }
                 row.push(a);
             }
@@ -205,6 +201,14 @@ impl<RS: EqSignature> SymmetricMatrixStructure<RS> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn checked_conversion_rejects_asymmetry() {
+        let a = Matrix::<i32>::from_rows(vec![vec![1, 2], vec![3, 4]]);
+        assert!(SymmetricMatrix::try_from(a).is_err());
+        assert!(SymmetricMatrix::try_construct(2, |i, j| i + j).is_some());
+        assert!(SymmetricMatrix::try_construct(2, |i, j| 2 * i + j).is_none());
+    }
 
     #[test]
     fn make_and_get() {
