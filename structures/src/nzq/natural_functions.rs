@@ -195,6 +195,9 @@ pub fn gcd(mut x: Natural, mut y: Natural) -> Natural {
 
 /// The least common multiple of `x` and `y`
 pub fn lcm(x: Natural, y: Natural) -> Natural {
+    if x == Natural::ZERO || y == Natural::ZERO {
+        return Natural::ZERO;
+    }
     let g = gcd(x.clone(), y.clone());
     x * (y / g)
 }
