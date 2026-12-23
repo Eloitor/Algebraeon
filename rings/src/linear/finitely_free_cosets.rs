@@ -318,7 +318,7 @@ impl<
     fn equal(self: &Arc<Self>, x: &Self::Elem, y: &Self::Elem) -> bool {
         self.module().equal(
             &self.module().from_vec(x.offset.iter().collect()),
-            &self.module().from_vec(x.offset.iter().collect()),
+            &self.module().from_vec(y.offset.iter().collect()),
         ) && self.module().submodules().equal(&x.submodule, &y.submodule)
     }
 }
