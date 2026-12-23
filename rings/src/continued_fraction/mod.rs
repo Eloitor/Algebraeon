@@ -37,16 +37,9 @@ pub struct RationalApproximations<SCF: SimpleContinuedFraction> {
 
 impl<SCF: SimpleContinuedFraction> RationalApproximations<SCF> {
     pub fn new(scf: SCF) -> Self {
-        let a0 = scf.coeff(0).unwrap();
-        let a1 = scf.coeff(1).unwrap();
-
-        let q0 = Integer::from(1);
-        let p1 = a1.as_ref() * a0.as_ref() + Integer::ONE;
-        let p0 = a0.into_owned();
-        let q1 = a1.into_owned();
-
+        let p0 = scf.coeff(0).unwrap().into_owned();
         Self {
-            pqs: Arc::new(Mutex::new(vec![(p0, q0), (p1, q1)])),
+            pqs: Arc::new(Mutex::new(vec![(p0, Integer::ONE)])),
             scf,
         }
     }
@@ -56,7 +49,13 @@ impl<SCF: SimpleContinuedFraction> RationalApproximations<SCF> {
         while pqs.len() < n + 1 {
             let a0 = self.scf.coeff(pqs.len()).unwrap();
             let (p1, q1) = &pqs[pqs.len() - 1];
-            let (p2, q2) = &pqs[pqs.len() - 2];
+            // The recurrence starts with p[-1] = 1 and q[-1] = 0.
+            let (p2, q2) = if pqs.len() == 1 {
+                (&Integer::ONE, &Integer::ZERO)
+            } else {
+                let (p, q) = &pqs[pqs.len() - 2];
+                (p, q)
+            };
             let p0 = a0.as_ref() * p1 + p2;
             let q0 = a0.as_ref() * q1 + q2;
             pqs.push((p0, q0));
@@ -285,6 +284,23 @@ mod tests {
                 Integer::from(4)
             ]
         );
+    }
+
+    #[test]
+    fn convergents_of_short_finite_fractions() {
+        let seven = RationalSimpleContinuedFraction {
+            coeffs: vec![Integer::from(7)],
+        };
+        assert_eq!(
+            seven.rational_approximations().get_rat(0),
+            Rational::from(7)
+        );
+        let cf = RationalSimpleContinuedFraction {
+            coeffs: vec![Integer::ONE, Integer::TWO, Integer::from(3)],
+        };
+        let a = cf.rational_approximations();
+        assert_eq!(a.get_rat(2), Rational::from_str("10/7").unwrap());
+        assert_eq!(a.get_rat(1), Rational::from_str("3/2").unwrap());
     }
 
     #[test]
