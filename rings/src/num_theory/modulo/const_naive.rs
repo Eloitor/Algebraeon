@@ -240,7 +240,7 @@ impl<const N: usize> CharacteristicSignature for ModuloCanonicalStructure<N> {
 impl<const N: usize> TryReciprocalSignature for ModuloCanonicalStructure<N> {
     fn try_reciprocal(self: &Arc<Self>, x: &Self::Elem) -> Option<Self::Elem> {
         if x == &self.zero() {
-            None
+            (N == 1).then(|| self.one())
         } else {
             let (g, a, b) = xgcd(x.x, N);
             debug_assert_eq!(g as isize, a * x.x as isize + b * N as isize);
