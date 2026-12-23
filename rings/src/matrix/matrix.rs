@@ -37,7 +37,9 @@ impl<Set> Matrix<Set> {
 
 impl<Set: PartialEq> PartialEq for Matrix<Set> {
     fn eq(&self, other: &Self) -> bool {
-        self.eq_repr() == other.eq_repr()
+        self.rows() == other.rows()
+            && self.cols() == other.cols()
+            && self.eq_repr() == other.eq_repr()
     }
 }
 
@@ -45,6 +47,8 @@ impl<Set: Eq> Eq for Matrix<Set> {}
 
 impl<Set: Hash> Hash for Matrix<Set> {
     fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
+        self.rows().hash(state);
+        self.cols().hash(state);
         self.eq_repr().hash(state)
     }
 }
@@ -798,6 +802,14 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn dimensions_are_part_of_matrix_equality() {
+        let a = Matrix::<i32>::from_row(vec![1, 2]);
+        assert_ne!(a, a.transpose_ref());
+        assert_eq!(a, Matrix::from_col(vec![1, 2]).transpose());
+        assert_ne!(Matrix::full(0, 3, &1), Matrix::full(0, 2, &1));
+    }
 
     #[test]
     fn test_join_rows() {
