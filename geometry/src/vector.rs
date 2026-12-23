@@ -262,7 +262,11 @@ impl<FS: OrderedRingSignature + FieldSignature> PartialOrd for Vector<FS> {
 }
 impl<FS: OrderedRingSignature + FieldSignature> Ord for Vector<FS> {
     fn cmp(&self, other: &Self) -> std::cmp::Ordering {
-        let space = common_space(self.ambient_space(), other.ambient_space()).unwrap();
+        let space = self.ambient_space();
+        let order = space.cmp_identity(other.ambient_space());
+        if !order.is_eq() {
+            return order;
+        }
         for i in 0..space.linear_dimension().unwrap() {
             match space.field().cmp(self.coordinate(i), other.coordinate(i)) {
                 std::cmp::Ordering::Less => {
