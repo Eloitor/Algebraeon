@@ -88,6 +88,7 @@ impl<Set: OrdSignature + CountableSetSignature> CountableSetSignature
             .generate_all_elements()
             .take(64)
             .collect::<Vec<_>>();
+        let elems = self.set().sort(elems);
         all_subsets(elems.len()).map(move |idx_subset| FiniteSubsetByOrd {
             elems: idx_subset
                 .into_iter()
@@ -109,7 +110,12 @@ impl<Set: OrderedFiniteSetSignature> OrderedFiniteSetSignature
     for FiniteSubsetsByOrdStructure<Set>
 {
     fn list_all_elements_ordered(self: &Arc<Self>) -> Vec<Self::Elem> {
-        self.list_all_elements()
+        let elems = self.set().list_all_elements_ordered();
+        all_subsets(elems.len())
+            .map(|indices| FiniteSubsetByOrd {
+                elems: indices.into_iter().map(|i| elems[i].clone()).collect(),
+            })
+            .collect()
     }
 
     fn element_to_enumeration(self: &Arc<Self>, elem: &Self::Elem) -> Natural {

@@ -265,7 +265,7 @@ impl<RS: EuclideanDomainSignature + FavoriteAssociateSignature, const IS_FIELD: 
 {
     fn try_reciprocal(self: &Arc<Self>, x: &Self::Elem) -> Option<Self::Elem> {
         if self.is_zero(x) {
-            None
+            self.is_zero(&self.one()).then(|| self.zero())
         } else {
             let (g, a, b) = self.ring().euclidean_xgcd(x.clone(), self.modulus.clone());
             debug_assert!(

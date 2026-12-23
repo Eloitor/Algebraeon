@@ -95,9 +95,12 @@ impl<Set0: FiniteSetSignature, Set1: FiniteSetSignature> FiniteSetSignature
     }
 
     fn generate_random_elements(self: Arc<Self>, seed: u64) -> impl Iterator<Item = Self::Elem> {
-        let mut set0_rand = self.set_0().clone().generate_random_elements(seed);
-        let mut set1_rand = self.set_1().clone().generate_random_elements(seed + 1);
-        (0usize..).map(move |_| (set0_rand.next().unwrap(), set1_rand.next().unwrap()))
+        let left = self.set_0().clone().generate_random_elements(seed);
+        let right = self
+            .set_1()
+            .clone()
+            .generate_random_elements(seed.wrapping_add(1));
+        left.zip(right)
     }
 }
 
@@ -105,7 +108,12 @@ impl<Set0: OrderedFiniteSetSignature, Set1: OrderedFiniteSetSignature> OrderedFi
     for CartesianProductSetStructure<Set0, Set1>
 {
     fn list_all_elements_ordered(self: &Arc<Self>) -> Vec<Self::Elem> {
-        self.list_all_elements()
+        let right = self.set_1().list_all_elements_ordered();
+        let mut pairs = Vec::new();
+        for x in self.set_0().list_all_elements_ordered() {
+            pairs.extend(right.iter().map(|y| (x.clone(), y.clone())));
+        }
+        pairs
     }
 
     fn element_to_enumeration(self: &Arc<Self>, elem: &Self::Elem) -> Natural {

@@ -106,7 +106,10 @@ impl RealApproximatePointInterface for AddPoints {
     }
 
     fn length(&self) -> Rational {
-        self.first.lock().length() + self.second.lock().length()
+        // The summands may share the same lock.
+        let first = self.first.lock().length();
+        let second = self.second.lock().length();
+        first + second
     }
 
     fn refine(&mut self) {
@@ -182,10 +185,15 @@ impl RealApproximatePointInterface for MulPoints {
                 )),
             },
             (Subset::Interval(first), Subset::Interval(second)) => {
-                Subset::Interval(RationalInterval::new_unchecked(
-                    std::cmp::min(first.a() * second.b(), first.b() * second.a()),
-                    std::cmp::max(first.a() * second.a(), first.b() * second.b()),
-                ))
+                let products = [
+                    first.a() * second.a(),
+                    first.a() * second.b(),
+                    first.b() * second.a(),
+                    first.b() * second.b(),
+                ];
+                let lower = products.iter().min().unwrap().clone();
+                let upper = products.into_iter().max().unwrap();
+                Subset::Interval(RationalInterval::new_unchecked(lower, upper))
             }
         }
     }

@@ -631,7 +631,7 @@ pub trait GreatestCommonDivisorSignature:
         if self.is_zero(x) && self.is_zero(y) {
             self.zero()
         } else {
-            self.try_divide(&self.mul(x, y), &self.gcd(x, y)).unwrap()
+            self.fav_assoc(&self.try_divide(&self.mul(x, y), &self.gcd(x, y)).unwrap())
         }
     }
     fn lcm_list(self: &Arc<Self>, elems: Vec<impl Borrow<Self::Elem>>) -> Self::Elem {

@@ -138,6 +138,9 @@ impl<const N: usize, Set: ConstSizeFiniteSetSignature<N> + OrderedFiniteSetSigna
     }
 
     fn new_cycle(self: &Arc<Self>, cycle: Vec<Set::Elem>) -> Result<Self::Elem, ()> {
+        if cycle.iter().any(|x| !self.set().is_element(x)) {
+            return Err(());
+        }
         let k = cycle.len();
         if k == 0 {
             return Ok(self.identity());
@@ -174,6 +177,11 @@ impl<const N: usize, Set: ConstSizeFiniteSetSignature<N> + OrderedFiniteSetSigna
         self: &Arc<Self>,
         perm: Vec<(impl Borrow<Set::Elem>, impl Borrow<Set::Elem>)>,
     ) -> Result<Self::Elem, ()> {
+        for (from, to) in &perm {
+            if !self.set().is_element(from.borrow()) || !self.set().is_element(to.borrow()) {
+                return Err(());
+            }
+        }
         let perm_sorted_froms = self
             .set()
             .sort_by_key(perm.iter().collect(), &|(from, _)| from.borrow());
