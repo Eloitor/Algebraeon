@@ -32,7 +32,10 @@ impl<FS: FieldSignature> MatrixStructure<FS> {
                 let poly_ring = self.ring().polynomials();
                 let poly_mat_struct = MatrixStructure::new(poly_ring.clone());
                 let (_u, s, _v, k) = poly_mat_struct.smith_algorithm(pres_mat);
-                debug_assert!(k > 0); //cant be all zero because we are taking SNF of a non-zero matrix
+                // On the zero module even the constant one annihilates the map.
+                if k == 0 {
+                    return Ok(poly_ring.one());
+                }
                 Ok(s.at(k - 1, k - 1).unwrap().clone())
             }
             Err(MatOppErr::NotSquare) => Err(MatOppErr::NotSquare),
@@ -49,7 +52,6 @@ impl<FS: FieldSignature> MatrixStructure<FS> {
                 let poly_ring = self.ring().polynomials();
                 let poly_mat_struct = MatrixStructure::new(poly_ring.clone());
                 let (_u, s, _v, k) = poly_mat_struct.smith_algorithm(pres_mat);
-                debug_assert!(k > 0); //cant be all zero because we are taking SNF of a non-zero matrix
                 let mut char_poly = poly_ring.one();
                 for i in 0..k {
                     poly_ring.mul_mut(&mut char_poly, s.at(i, i).unwrap());
@@ -82,6 +84,22 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn empty_matrix_polynomials_are_one() {
+        let m = Matrix::<Rational>::zero(0, 0);
+        assert_eq!(m.minimal_polynomial().unwrap(), Polynomial::one());
+        assert_eq!(m.characteristic_polynomial().unwrap(), Polynomial::one());
+        let rect = Matrix::<Rational>::zero(0, 1);
+        assert!(matches!(
+            rect.minimal_polynomial(),
+            Err(MatOppErr::NotSquare)
+        ));
+        assert!(matches!(
+            rect.characteristic_polynomial(),
+            Err(MatOppErr::NotSquare)
+        ));
+    }
 
     #[test]
     fn min_and_char_polys() {
