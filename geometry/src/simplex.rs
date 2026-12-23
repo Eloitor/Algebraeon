@@ -48,7 +48,9 @@ where
         mut points: Vec<Vector<FS>>,
     ) -> Result<Self, &'static str> {
         for point in &points {
-            assert_eq!(ambient_space, point.ambient_space());
+            if ambient_space != point.ambient_space() {
+                return Err("Simplex vertex belongs to another ambient space");
+            }
         }
         points.sort_unstable();
         if ambient_space.are_points_affine_independent(points.iter().collect()) {
