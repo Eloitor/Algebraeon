@@ -66,6 +66,9 @@ impl<'a> Subset<'a> {
     }
 
     pub fn is_subgroup(&self) -> bool {
+        if !self.elems.contains(&self.group.ident()) {
+            return false;
+        }
         for x in &self.elems {
             for y in &self.elems {
                 if !self.elems.contains(&self.group.mul(*x, *y)) {

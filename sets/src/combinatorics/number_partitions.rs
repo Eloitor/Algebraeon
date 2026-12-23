@@ -150,7 +150,7 @@ pub fn num_partitions_predicated<P: Fn(usize) -> bool + Clone>(
     n: usize,
     predicate: P,
 ) -> impl Iterator<Item = Vec<usize>> {
-    (1..=n).flat_map(move |x| num_partitions_sized_predicated::<P>(n, x, predicate.clone()))
+    (0..=n).flat_map(move |x| num_partitions_sized_predicated::<P>(n, x, predicate.clone()))
 }
 
 /// Returns all partitions of n into exactly x parts where all parts are non-zero.
@@ -248,6 +248,17 @@ pub fn num_partitions_part_pool(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn zero_has_one_empty_partition() {
+        assert_eq!(
+            num_partitions(0).collect::<Vec<_>>(),
+            vec![Vec::<usize>::new()]
+        );
+        assert_eq!(num_partitions_predicated(0, |_| false).count(), 1);
+        assert_eq!(num_partitions_part_pool(0, vec![2, 3]).count(), 1);
+        assert_eq!(num_partitions(4).count(), 5);
+    }
 
     #[test]
     fn test_partitions() {

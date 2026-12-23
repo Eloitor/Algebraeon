@@ -19,9 +19,10 @@ pub trait AssociativeCompositionSignature: CompositionSignature {
     /// Returns `None` if the list is empty.
     fn compose_nonempty_list(
         self: &Arc<Self>,
-        mut elems: Vec<impl Borrow<Self::Elem>>,
+        elems: Vec<impl Borrow<Self::Elem>>,
     ) -> Option<Self::Elem> {
-        let mut total = elems.pop()?.borrow().clone();
+        let mut elems = elems.into_iter();
+        let mut total = elems.next()?.borrow().clone();
         for elem in elems {
             total = self.compose(&total, elem.borrow());
         }

@@ -5,7 +5,7 @@ use std::{fmt::Debug, sync::Arc};
 #[derive(Debug, Clone)]
 pub struct SymmetricMatrix<Set: Clone> {
     n: usize,
-    elems: Vec<Vec<Set>>, // index by [r][c] with r <= c
+    elems: Vec<Vec<Set>>, // index by [r][c] with c <= r
 }
 
 impl<Set: Debug + Clone + PartialEq> SymmetricMatrix<Set> {
@@ -33,12 +33,8 @@ impl<Set: Debug + Clone + PartialEq> SymmetricMatrix<Set> {
             let mut row = Vec::with_capacity(r);
             for c in 0..(r + 1) {
                 let a = make_entry(r, c);
-                #[cfg(debug_assertions)]
-                {
-                    let b = make_entry(c, r);
-                    if a != b {
-                        return None;
-                    }
+                if r != c && a != make_entry(c, r) {
+                    return None;
                 }
                 row.push(a);
             }
@@ -75,16 +71,7 @@ impl<Set: Clone> SymmetricMatrix<Set> {
     }
 
     pub fn construct_top_right(n: usize, make_entry: impl Fn(usize, usize) -> Set) -> Self {
-        let mut elems = Vec::with_capacity(n);
-        for r in 0..n {
-            let mut row = Vec::with_capacity(r);
-            for c in r..n {
-                let a = make_entry(r, c);
-                row.push(a);
-            }
-            elems.push(row);
-        }
-        Self { n, elems }
+        Self::construct_bottom_left(n, |r, c| make_entry(c, r))
     }
 
     pub fn construct_bottom_left(n: usize, make_entry: impl Fn(usize, usize) -> Set) -> Self {
@@ -205,6 +192,31 @@ impl<RS: EqSignature> SymmetricMatrixStructure<RS> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn checked_conversion_rejects_asymmetry() {
+        let a = Matrix::<i32>::from_rows(vec![vec![1, 2], vec![3, 4]]);
+        assert!(SymmetricMatrix::try_from(a).is_err());
+        assert!(SymmetricMatrix::try_construct(2, |i, j| i + j).is_some());
+        assert!(SymmetricMatrix::try_construct(2, |i, j| 2 * i + j).is_none());
+    }
+
+    #[test]
+    fn upper_triangle_round_trip() {
+        let mut mat = SymmetricMatrix::construct_top_right(4, |i, j| {
+            assert!(i <= j);
+            10 * i + j
+        });
+        let filled = SymmetricMatrix::filled(4, 7);
+        for i in 0..4 {
+            for j in 0..4 {
+                assert_eq!(mat.get(i, j).unwrap(), &(10 * i.min(j) + i.max(j)));
+                assert_eq!(filled.get(i, j).unwrap(), &7);
+            }
+        }
+        mat.set(0, 3, 42).unwrap();
+        assert_eq!(*mat.get(3, 0).unwrap(), 42);
+    }
 
     #[test]
     fn make_and_get() {

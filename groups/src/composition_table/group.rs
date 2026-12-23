@@ -151,7 +151,7 @@ impl FiniteGroupMultiplicationTable {
         inv: impl Fn(T) -> T,
         mul: impl Fn(T, T) -> T,
     ) -> Result<Self, &'static str> {
-        let grp = Self::from_raw_model_unchecked(elems, ident, inv, mul, None, None);
+        let grp = Self::build_raw_model(elems, ident, inv, mul, None, None)?;
         match grp.check_state() {
             Ok(()) => Ok(grp),
             Err(msg) => Err(msg),
@@ -166,35 +166,51 @@ impl FiniteGroupMultiplicationTable {
         is_abelian: Option<bool>,
         is_simple: Option<bool>,
     ) -> Self {
-        let n = elems.len();
-        let mut idx_map: HashMap<T, usize> = HashMap::new();
-        for (i, x) in elems.iter().enumerate() {
-            idx_map.insert(x.clone(), i);
-        }
+        Self::build_raw_model(elems, ident, inv, mul, is_abelian, is_simple).unwrap()
+    }
 
-        Self::new_unchecked(
-            n,
-            idx_map[&ident()],
-            {
-                let mut inv_lookup = vec![];
-                for x in &elems {
-                    inv_lookup.push(idx_map[&inv(x.clone())]);
-                }
-                inv_lookup
-            },
-            {
-                let mut mul_lookup = vec![];
-                for (i, x) in elems.iter().enumerate() {
-                    mul_lookup.push(vec![]);
-                    for y in &elems {
-                        mul_lookup[i].push(idx_map[&mul(x.clone(), y.clone())]);
-                    }
-                }
-                mul_lookup
-            },
-            is_abelian,
-            is_simple,
-        )
+    fn build_raw_model<T: PartialEq + Eq + Hash + Clone + Debug>(
+        elems: Vec<T>,
+        ident: impl Fn() -> T,
+        inv: impl Fn(T) -> T,
+        mul: impl Fn(T, T) -> T,
+        is_abelian: Option<bool>,
+        is_simple: Option<bool>,
+    ) -> Result<Self, &'static str> {
+        let n = elems.len();
+        let indices: HashMap<_, _> = elems
+            .iter()
+            .cloned()
+            .enumerate()
+            .map(|(i, x)| (x, i))
+            .collect();
+        if indices.len() != n {
+            return Err("duplicate element in group model");
+        }
+        let identity = *indices
+            .get(&ident())
+            .ok_or("identity outside group model")?;
+        let mut inverses = Vec::with_capacity(n);
+        let mut products = Vec::with_capacity(n);
+        for x in &elems {
+            inverses.push(
+                *indices
+                    .get(&inv(x.clone()))
+                    .ok_or("inverse outside group model")?,
+            );
+            let mut row = Vec::with_capacity(n);
+            for y in &elems {
+                row.push(
+                    *indices
+                        .get(&mul(x.clone(), y.clone()))
+                        .ok_or("product outside group model")?,
+                );
+            }
+            products.push(row);
+        }
+        Ok(Self::new_unchecked(
+            n, identity, inverses, products, is_abelian, is_simple,
+        ))
     }
 
     pub fn size(&self) -> usize {

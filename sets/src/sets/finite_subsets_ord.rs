@@ -32,6 +32,9 @@ impl<Set: OrdSignature> SetSignature for FiniteSubsetsByOrdStructure<Set> {
     type Elem = FiniteSubsetByOrd<Set::Elem>;
 
     fn validate_element(self: &Arc<Self>, x: &Self::Elem) -> Result<(), String> {
+        for elem in &x.elems {
+            self.set().validate_element(elem)?;
+        }
         if !self.set().is_sorted_and_unique(&x.elems) {
             return Err("elems is not sorted and unique".to_string());
         }
@@ -88,6 +91,7 @@ impl<Set: OrdSignature + CountableSetSignature> CountableSetSignature
             .generate_all_elements()
             .take(64)
             .collect::<Vec<_>>();
+        let elems = self.set().sort(elems);
         all_subsets(elems.len()).map(move |idx_subset| FiniteSubsetByOrd {
             elems: idx_subset
                 .into_iter()
@@ -109,7 +113,12 @@ impl<Set: OrderedFiniteSetSignature> OrderedFiniteSetSignature
     for FiniteSubsetsByOrdStructure<Set>
 {
     fn list_all_elements_ordered(self: &Arc<Self>) -> Vec<Self::Elem> {
-        self.list_all_elements()
+        let elems = self.set().list_all_elements_ordered();
+        all_subsets(elems.len())
+            .map(|indices| FiniteSubsetByOrd {
+                elems: indices.into_iter().map(|i| elems[i].clone()).collect(),
+            })
+            .collect()
     }
 
     fn element_to_enumeration(self: &Arc<Self>, elem: &Self::Elem) -> Natural {
@@ -185,6 +194,20 @@ impl<Set: OrdSignature> FiniteSubsetsByOrdStructure<Set> {
 mod tests {
     use crate::sets::SetToFiniteSubsetsByOrdSignature;
     use algebraeon_structures::*;
+
+    #[test]
+    fn subset_members_must_belong_to_the_base_set() {
+        use crate::sets::{
+            EnumeratedFiniteSetStructure, SetToFixedSizeFiniteSubsetsByOrdSignature,
+        };
+        let small = EnumeratedFiniteSetStructure::new(2);
+        let big = EnumeratedFiniteSetStructure::new(3);
+        for i in 0..3 {
+            let x = big.finite_subsets().subset(vec![i]);
+            assert_eq!(small.finite_subsets().is_element(&x), i < 2);
+            assert_eq!(small.fixed_size_finite_subsets(1).is_element(&x), i < 2);
+        }
+    }
 
     #[test]
     fn test_enumerate() {

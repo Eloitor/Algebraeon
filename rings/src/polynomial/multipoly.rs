@@ -111,6 +111,14 @@ impl Monomial {
     pub fn new(mut prod: Vec<VariablePower>) -> Self {
         prod.retain(|VariablePower { var: _var, pow }| pow != &0);
         prod.sort_by_key(|vpow| vpow.var.ident);
+        // A variable map may send distinct factors to the same variable.
+        prod.dedup_by(|later, earlier| {
+            if later.var != earlier.var {
+                return false;
+            }
+            earlier.pow += later.pow;
+            true
+        });
         let mut ident_lookup = HashMap::new();
         for (idx, VariablePower { var, pow: _pow }) in prod.iter().enumerate() {
             ident_lookup.insert(var.ident, idx);
@@ -269,10 +277,11 @@ impl<R: Clone> MultiPolynomial<R> {
             // }
         }
 
-        if !(0..self.terms.len() - 1).all(|i| {
-            Monomial::lexicographic_order(&self.terms[i].monomial, &self.terms[i + 1].monomial)
-                .is_le()
-        }) {
+        if !self
+            .terms
+            .windows(2)
+            .all(|pair| Monomial::lexicographic_order(&pair[0].monomial, &pair[1].monomial).is_le())
+        {
             return Err("terms are not sorted");
         }
 
@@ -319,9 +328,8 @@ impl<R: Clone> MultiPolynomial<R> {
     }
 
     pub fn apply_map_vars(self, f: HashMap<Variable, Variable>) -> MultiPolynomial<R> {
-        MultiPolynomial {
-            terms: self
-                .terms
+        MultiPolynomial::new(
+            self.terms
                 .into_iter()
                 .map(
                     |Term {
@@ -340,7 +348,7 @@ impl<R: Clone> MultiPolynomial<R> {
                     },
                 )
                 .collect(),
-        }
+        )
     }
 
     pub fn evaluate_var_zero(self, v: &Variable) -> MultiPolynomial<R> {

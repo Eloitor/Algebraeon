@@ -39,6 +39,10 @@ impl<FS: FieldSignature + Hash> Hash for AffineSpace<FS> {
 }
 
 impl<FS: FieldSignature> AffineSpace<FS> {
+    pub(crate) fn cmp_identity(&self, other: &Self) -> std::cmp::Ordering {
+        self.ident.cmp(&other.ident)
+    }
+
     pub fn new_affine(field: Arc<FS>, affine_dimension: usize) -> Self {
         static COUNTER: AtomicUsize = AtomicUsize::new(0);
         Self {
@@ -61,6 +65,7 @@ impl<FS: FieldSignature> AffineSpace<FS> {
     }
 
     pub fn origin(&self) -> Option<Vector<FS>> {
+        self.linear_dimension()?;
         Some(Vector::construct(self, |_| self.field().zero()))
     }
 

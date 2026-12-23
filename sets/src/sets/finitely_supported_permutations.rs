@@ -107,6 +107,9 @@ impl<Set: OrdSignature> SetSignature for FinitelySupportedPermutationsStructure<
     type Elem = FinitelySupportedPermutation<Set::Elem>;
 
     fn validate_element(self: &Arc<Self>, x: &Self::Elem) -> Result<(), String> {
+        for (element, _) in &x.perm {
+            self.set().validate_element(element)?;
+        }
         if !self.set().is_sorted_and_unique_by_key(&x.perm, |(a, _)| a) {
             return Err("Permutation first items are not sorted and unique".to_string());
         }
@@ -226,6 +229,12 @@ impl<Set: OrdSignature> PermutationsSignature<Set> for FinitelySupportedPermutat
     }
 
     fn new_cycle(self: &Arc<Self>, cycle: Vec<Set::Elem>) -> Result<Self::Elem, ()> {
+        if cycle.iter().any(|x| !self.set().is_element(x)) {
+            return Err(());
+        }
+        if cycle.len() <= 1 {
+            return Ok(self.identity());
+        }
         let sorted_enumerated_cycle = self
             .set()
             .sort_by_key(cycle.iter().enumerate().collect(), &|item| item.1);
@@ -278,6 +287,11 @@ impl<Set: OrdSignature> PermutationsSignature<Set> for FinitelySupportedPermutat
         self: &Arc<Self>,
         perm: Vec<(impl Borrow<Set::Elem>, impl Borrow<Set::Elem>)>,
     ) -> Result<Self::Elem, ()> {
+        for (from, to) in &perm {
+            if !self.set().is_element(from.borrow()) || !self.set().is_element(to.borrow()) {
+                return Err(());
+            }
+        }
         let perm_sorted_froms = self
             .set()
             .sort_by_key(perm.iter().collect(), &|(from, _)| from.borrow());
@@ -627,6 +641,13 @@ mod partition_tests {
     }
 
     #[test]
+    fn one_cycle_has_empty_support() {
+        let p = FinitelySupportedPermutation::<i32>::new_cycle(vec![3]).unwrap();
+        assert_eq!(p.support_size(), 0);
+        assert!(p.disjoint_cycles().is_empty());
+    }
+
+    #[test]
     fn test_new_perm() {
         let x =
             FinitelySupportedPermutation::<i32>::new_perm(vec![(1, 2), (2, 3), (3, 1)]).unwrap();
@@ -644,6 +665,13 @@ mod partition_tests {
         let d = FinitelySupportedPermutation::<i32>::new_cycle(vec![4, 5, 6]).unwrap();
 
         assert!(a.compose(&b).equal(&c.compose(&d)));
+    }
+
+    #[test]
+    fn invalid_cycle_in_list_returns_error() {
+        type P = FinitelySupportedPermutation<i32>;
+        assert!(P::new_cycles(vec![vec![1, 2], vec![3, 3]]).is_err());
+        assert!(P::new_cycles(vec![vec![1, 2], vec![2, 3]]).is_ok());
     }
 
     #[test]

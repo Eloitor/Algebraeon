@@ -96,7 +96,11 @@ impl IdealsArithmeticSignature<IntegerCanonicalStructure> for IntegerIdealsStruc
     }
 
     fn contains_ideal(self: &Arc<Self>, a: &Self::Elem, b: &Self::Elem) -> bool {
-        b % a == Natural::ZERO
+        if self.is_zero(a) {
+            self.is_zero(b)
+        } else {
+            b % a == Natural::ZERO
+        }
     }
 
     fn intersect(self: &Arc<Self>, a: &Self::Elem, b: &Self::Elem) -> Self::Elem {

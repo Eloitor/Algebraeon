@@ -178,7 +178,7 @@ impl<Domain: OrderedFiniteSetSignature, Range: OrderedFiniteSetSignature> Ordere
         (0..n)
             .map(|_| {
                 self.range()
-                    .list_all_elements()
+                    .list_all_elements_ordered()
                     .into_iter()
                     .rev()
                     .collect::<Vec<_>>()
@@ -392,6 +392,15 @@ mod tests {
         let set_b = i32::structure().finite_subset(vec![1, 2, 3]);
         let fns = set_a.functions_to(&set_b);
         algebraeon_structures::assert_enumerated_ord_finite_set!(fns, 243);
+    }
+
+    #[test]
+    fn ordered_enumeration_with_function_values() {
+        let two = crate::sets::EnumeratedFiniteSetStructure::new(2);
+        let nested = two.functions_to(&two.functions_to(&two));
+        for (i, f) in nested.list_all_elements_ordered().iter().enumerate() {
+            assert_eq!(nested.element_to_enumeration(f), Natural::from(i));
+        }
     }
 
     #[test]

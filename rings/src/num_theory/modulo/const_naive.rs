@@ -3,28 +3,24 @@ use algebraeon_macros::repeat_small_primes;
 use algebraeon_structures::*;
 use std::{borrow::Cow, cmp::Ordering, fmt::Display, hash::Hash, sync::Arc};
 
-fn xgcd(mut x: usize, mut y: usize) -> (usize, isize, isize) {
+fn xgcd(mut x: usize, mut y: usize) -> (usize, i128, i128) {
     let mut pa = 1;
     let mut a = 0;
     let mut pb = 0;
     let mut b = 1;
     while y != 0 {
         let (q, r) = (x / y, x % y);
-        let new_a = pa - q as isize * a;
+        let new_a = pa - q as i128 * a;
         (a, pa) = (new_a, a);
-        let new_b = pb - q as isize * b;
+        let new_b = pb - q as i128 * b;
         (b, pb) = (new_b, b);
         (x, y) = (y, r);
     }
     (x, pa, pb)
 }
 
-fn modulo(a: isize, n: usize) -> usize {
-    let mut a = a % n as isize;
-    if a < 0 {
-        a += n as isize;
-    }
-    a as usize
+fn modulo(a: i128, n: usize) -> usize {
+    a.rem_euclid(n as i128) as usize
 }
 
 #[derive(Clone)]
@@ -34,7 +30,7 @@ pub struct Modulo<const N: usize> {
 
 impl<const N: usize> Modulo<N> {
     pub const fn new(x: usize) -> Self {
-        Self { x }
+        Self { x: x % N }
     }
 }
 
@@ -76,20 +72,20 @@ impl<const N: usize> From<Integer> for Modulo<N> {
 }
 impl<const N: usize> From<usize> for Modulo<N> {
     fn from(value: usize) -> Self {
-        Self { x: value % N }
+        Self::new(value)
     }
 }
 impl<const N: usize> From<isize> for Modulo<N> {
     fn from(value: isize) -> Self {
         Self {
-            x: modulo(value, N),
+            x: modulo(value as i128, N),
         }
     }
 }
 impl<const N: usize> From<i32> for Modulo<N> {
     fn from(value: i32) -> Self {
         Self {
-            x: modulo(value as isize, N),
+            x: modulo(i128::from(value), N),
         }
     }
 }
@@ -173,7 +169,9 @@ impl<const N: usize> ZeroSignature for ModuloCanonicalStructure<N> {
 
 impl<const N: usize> AdditionSignature for ModuloCanonicalStructure<N> {
     fn add(self: &Arc<Self>, a: &Self::Elem, b: &Self::Elem) -> Self::Elem {
-        Modulo { x: (a.x + b.x) % N }
+        Modulo {
+            x: ((a.x as u128 + b.x as u128) % N as u128) as usize,
+        }
     }
 }
 
@@ -213,7 +211,9 @@ impl<const N: usize> OneSignature for ModuloCanonicalStructure<N> {
 
 impl<const N: usize> MultiplicationSignature for ModuloCanonicalStructure<N> {
     fn mul(self: &Arc<Self>, a: &Self::Elem, b: &Self::Elem) -> Self::Elem {
-        Modulo { x: (a.x * b.x) % N }
+        Modulo {
+            x: ((a.x as u128 * b.x as u128) % N as u128) as usize,
+        }
     }
 }
 
@@ -240,10 +240,10 @@ impl<const N: usize> CharacteristicSignature for ModuloCanonicalStructure<N> {
 impl<const N: usize> TryReciprocalSignature for ModuloCanonicalStructure<N> {
     fn try_reciprocal(self: &Arc<Self>, x: &Self::Elem) -> Option<Self::Elem> {
         if x == &self.zero() {
-            None
+            (N == 1).then(|| self.one())
         } else {
             let (g, a, b) = xgcd(x.x, N);
-            debug_assert_eq!(g as isize, a * x.x as isize + b * N as isize);
+            debug_assert_eq!(g as i128, a * x.x as i128 + b * N as i128);
             if g == 1 {
                 Some(Modulo { x: modulo(a, N) })
             } else {
@@ -396,10 +396,10 @@ impl<const IS_FIELD: bool> CountableSetSignature
     for EuclideanRemainderQuotientStructure<IntegerCanonicalStructure, IS_FIELD>
 {
     fn generate_all_elements(self: Arc<Self>) -> impl Iterator<Item = Self::Elem> {
-        let modulus = self.modulus().as_ref().clone();
-        (0usize..)
-            .map(Integer::from)
+        let modulus = self.size();
+        std::iter::successors(Some(Natural::ZERO), |n| Some(n + Natural::ONE))
             .take_while(move |n| n < &modulus)
+            .map(Integer::from)
     }
 }
 
@@ -416,11 +416,19 @@ mod tests {
     use super::*;
 
     #[test]
+    fn constructor_reduces_modulo_n() {
+        const A: Modulo<5> = Modulo::new(7);
+        assert_eq!(A, Modulo::from(7usize));
+        assert_eq!(A.lift_nat(), Natural::TWO);
+        assert_eq!(Modulo::<1>::new(1), Modulo::<1>::new(0));
+    }
+
+    #[test]
     fn test_gcd_lcm() {
         for x in 0..100 {
             for y in 0..100 {
                 let (g, a, b) = xgcd(x, y);
-                assert_eq!(g as isize, a * x as isize + b * y as isize);
+                assert_eq!(g as i128, a * x as i128 + b * y as i128);
             }
         }
     }
@@ -428,6 +436,19 @@ mod tests {
     #[test]
     fn count_elements() {
         assert_eq!(Modulo::<26>::structure().list_all_elements().len(), 26);
+    }
+
+    #[test]
+    fn residues_for_both_modulus_signs() {
+        for n in [-3, 3] {
+            let ring = Integer::structure()
+                .euclidean_quotient_ring(Integer::from(n))
+                .unwrap();
+            assert_eq!(
+                ring.list_all_elements(),
+                vec![Integer::ZERO, Integer::ONE, Integer::TWO]
+            );
+        }
     }
 
     #[test]
