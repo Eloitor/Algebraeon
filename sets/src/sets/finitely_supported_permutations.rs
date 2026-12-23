@@ -226,6 +226,9 @@ impl<Set: OrdSignature> PermutationsSignature<Set> for FinitelySupportedPermutat
     }
 
     fn new_cycle(self: &Arc<Self>, cycle: Vec<Set::Elem>) -> Result<Self::Elem, ()> {
+        if cycle.len() <= 1 {
+            return Ok(self.identity());
+        }
         let sorted_enumerated_cycle = self
             .set()
             .sort_by_key(cycle.iter().enumerate().collect(), &|item| item.1);
@@ -624,6 +627,13 @@ mod partition_tests {
         let x = FinitelySupportedPermutation::<i32>::new_cycle(vec![1, 2, 3, 4]).unwrap();
         assert_eq!(x.image(&3), 4);
         assert_eq!(x.preimage(&3), 2);
+    }
+
+    #[test]
+    fn one_cycle_has_empty_support() {
+        let p = FinitelySupportedPermutation::<i32>::new_cycle(vec![3]).unwrap();
+        assert_eq!(p.support_size(), 0);
+        assert!(p.disjoint_cycles().is_empty());
     }
 
     #[test]
