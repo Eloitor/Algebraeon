@@ -310,7 +310,7 @@ impl<Ring: ReducedHermiteAlgorithmSignature> MatrixStructure<Ring> {
         space: &FinitelyFreeSubmodule<Ring::Elem>,
     ) -> FinitelyFreeSubmodule<Ring::Elem> {
         FinitelyFreeModuleStructure::<_, Ring>::new(
-            EnumeratedFiniteSetStructure::new(matrix.rows()),
+            EnumeratedFiniteSetStructure::new(matrix.cols()),
             self.ring(),
         )
         .submodules()
@@ -901,6 +901,19 @@ mod tests {
                 Integer::from(-3)
             ]
         ));
+    }
+
+    #[test]
+    fn rectangular_column_preimage_of_zero() {
+        let m = Matrix::<Integer>::from_row(vec![1, 0]);
+        let target = Matrix::<Integer>::zero(1, 1).col_span();
+        let preimage = m.col_preimage(&target);
+        assert_eq!(preimage.module_rank(), 2);
+        assert_eq!(preimage.rank(), 1);
+        assert_eq!(
+            preimage.row_basis_matrix(),
+            &Matrix::<Integer>::from_row(vec![0, 1])
+        );
     }
 
     #[test]
