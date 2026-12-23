@@ -32,6 +32,9 @@ impl<Set: OrdSignature> SetSignature for FiniteSubsetsByOrdStructure<Set> {
     type Elem = FiniteSubsetByOrd<Set::Elem>;
 
     fn validate_element(self: &Arc<Self>, x: &Self::Elem) -> Result<(), String> {
+        for elem in &x.elems {
+            self.set().validate_element(elem)?;
+        }
         if !self.set().is_sorted_and_unique(&x.elems) {
             return Err("elems is not sorted and unique".to_string());
         }
@@ -185,6 +188,20 @@ impl<Set: OrdSignature> FiniteSubsetsByOrdStructure<Set> {
 mod tests {
     use crate::sets::SetToFiniteSubsetsByOrdSignature;
     use algebraeon_structures::*;
+
+    #[test]
+    fn subset_members_must_belong_to_the_base_set() {
+        use crate::sets::{
+            EnumeratedFiniteSetStructure, SetToFixedSizeFiniteSubsetsByOrdSignature,
+        };
+        let small = EnumeratedFiniteSetStructure::new(2);
+        let big = EnumeratedFiniteSetStructure::new(3);
+        for i in 0..3 {
+            let x = big.finite_subsets().subset(vec![i]);
+            assert_eq!(small.finite_subsets().is_element(&x), i < 2);
+            assert_eq!(small.fixed_size_finite_subsets(1).is_element(&x), i < 2);
+        }
+    }
 
     #[test]
     fn test_enumerate() {

@@ -35,9 +35,7 @@ impl<Set: OrdSignature> SetSignature for FixedSizeFiniteSubsetsByOrdStructure<Se
     type Elem = FiniteSubsetByOrd<Set::Elem>;
 
     fn validate_element(self: &Arc<Self>, x: &Self::Elem) -> Result<(), String> {
-        if !self.set().is_sorted_and_unique(&x.elems) {
-            return Err("elems is not sorted and unique".to_string());
-        }
+        self.set().finite_subsets().validate_element(x)?;
         if x.size() != self.k {
             return Err("subset has the wrong size".to_string());
         }
