@@ -107,6 +107,9 @@ impl<Set: OrdSignature> SetSignature for FinitelySupportedPermutationsStructure<
     type Elem = FinitelySupportedPermutation<Set::Elem>;
 
     fn validate_element(self: &Arc<Self>, x: &Self::Elem) -> Result<(), String> {
+        for (element, _) in &x.perm {
+            self.set().validate_element(element)?;
+        }
         if !self.set().is_sorted_and_unique_by_key(&x.perm, |(a, _)| a) {
             return Err("Permutation first items are not sorted and unique".to_string());
         }
@@ -226,6 +229,9 @@ impl<Set: OrdSignature> PermutationsSignature<Set> for FinitelySupportedPermutat
     }
 
     fn new_cycle(self: &Arc<Self>, cycle: Vec<Set::Elem>) -> Result<Self::Elem, ()> {
+        if cycle.iter().any(|x| !self.set().is_element(x)) {
+            return Err(());
+        }
         let sorted_enumerated_cycle = self
             .set()
             .sort_by_key(cycle.iter().enumerate().collect(), &|item| item.1);
@@ -278,6 +284,11 @@ impl<Set: OrdSignature> PermutationsSignature<Set> for FinitelySupportedPermutat
         self: &Arc<Self>,
         perm: Vec<(impl Borrow<Set::Elem>, impl Borrow<Set::Elem>)>,
     ) -> Result<Self::Elem, ()> {
+        for (from, to) in &perm {
+            if !self.set().is_element(from.borrow()) || !self.set().is_element(to.borrow()) {
+                return Err(());
+            }
+        }
         let perm_sorted_froms = self
             .set()
             .sort_by_key(perm.iter().collect(), &|(from, _)| from.borrow());
