@@ -424,7 +424,7 @@ impl<
         (0..n)
             .map(|_| {
                 self.range()
-                    .list_all_elements()
+                    .list_all_elements_ordered()
                     .into_iter()
                     .rev()
                     .collect::<Vec<_>>()
