@@ -106,7 +106,10 @@ impl RealApproximatePointInterface for AddPoints {
     }
 
     fn length(&self) -> Rational {
-        self.first.lock().length() + self.second.lock().length()
+        // The summands may share the same lock.
+        let first = self.first.lock().length();
+        let second = self.second.lock().length();
+        first + second
     }
 
     fn refine(&mut self) {
