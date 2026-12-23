@@ -1,8 +1,8 @@
 //! The Rational type and operations.
 use crate::*;
 use algebraeon_macros::CanonicalStructure;
-use malachite::base::num::arithmetic::traits::Pow;
 use malachite::base::num::basic::traits::{One, OneHalf, Two, Zero};
+use malachite::base::num::conversion::traits::RoundingFrom;
 use std::f64;
 use std::iter::{Product, Sum};
 use std::sync::Arc;
@@ -177,18 +177,11 @@ impl TryFrom<f32> for Rational {
 
 impl From<&Rational> for f64 {
     fn from(val: &Rational) -> Self {
-        if val == &Rational::ZERO {
-            return 0.0;
-        }
-        let sign = val < &Rational::ZERO;
-        let (m, e, _) = val
-            .to_malachite_ref()
-            .sci_mantissa_and_exponent_round_ref::<f64>(
-                malachite::base::rounding_modes::RoundingMode::Nearest,
-            )
-            .unwrap();
-        let f: f64 = m * 2.0.pow(e);
-        if sign { -f } else { f }
+        Self::rounding_from(
+            val.to_malachite_ref(),
+            malachite::base::rounding_modes::RoundingMode::Nearest,
+        )
+        .0
     }
 }
 
@@ -200,18 +193,11 @@ impl From<Rational> for f64 {
 
 impl From<&Rational> for f32 {
     fn from(val: &Rational) -> Self {
-        if val == &Rational::ZERO {
-            return 0.0;
-        }
-        let sign = val < &Rational::ZERO;
-        let (m, e, _) = val
-            .to_malachite_ref()
-            .sci_mantissa_and_exponent_round_ref::<f32>(
-                malachite::base::rounding_modes::RoundingMode::Nearest,
-            )
-            .unwrap();
-        let f: f32 = m * 2.0f32.pow(e);
-        if sign { -f } else { f }
+        Self::rounding_from(
+            val.to_malachite_ref(),
+            malachite::base::rounding_modes::RoundingMode::Nearest,
+        )
+        .0
     }
 }
 
