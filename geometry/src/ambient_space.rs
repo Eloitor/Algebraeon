@@ -61,6 +61,7 @@ impl<FS: FieldSignature> AffineSpace<FS> {
     }
 
     pub fn origin(&self) -> Option<Vector<FS>> {
+        self.linear_dimension()?;
         Some(Vector::construct(self, |_| self.field().zero()))
     }
 
