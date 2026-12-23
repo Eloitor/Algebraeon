@@ -229,30 +229,34 @@ impl<
         a: &mut Factored<Object::Elem, Exponent::Elem>,
         b: &Factored<Object::Elem, Exponent::Elem>,
     ) {
-        match b {
-            Factored::Zero => {}
-            Factored::NonZero(b) => match a {
-                Factored::Zero => {
-                    *a = Factored::NonZero(b.clone());
-                }
+        if let Factored::NonZero(b) = b {
+            match a {
+                Factored::Zero => *a = Factored::NonZero(b.clone()),
                 Factored::NonZero(a) => {
-                    a.unit = self.objects().units_group().compose(&a.unit, &b.unit);
-                    for (b_p, b_k) in &b.powers {
-                        debug_assert!(self.objects().is_fav_assoc(b_p));
-                        'A_LOOP: {
-                            for (a_p, a_k) in &mut a.powers {
-                                debug_assert!(self.objects().is_fav_assoc(a_p));
-                                if self.objects().equal(a_p, b_p) {
-                                    *a_k = self.exponents().min(a_k, b_k);
-                                    break 'A_LOOP;
-                                }
-                            }
-                            a.powers.push((b_p.clone(), b_k.clone()));
+                    // A missing prime has exponent zero on that side.
+                    let zero = self.exponents().zero();
+                    for (p, k) in &mut a.powers {
+                        let other = b
+                            .powers
+                            .iter()
+                            .find(|(q, _)| self.objects().equal(p, q))
+                            .map_or(&zero, |(_, l)| l);
+                        *k = self.exponents().min(k, other);
+                    }
+                    // Negative exponents can contribute even when absent from a.
+                    for (q, l) in &b.powers {
+                        if self.exponents().cmp(l, &zero).is_lt()
+                            && !a.powers.iter().any(|(p, _)| self.objects().equal(p, q))
+                        {
+                            a.powers.push((q.clone(), l.clone()));
                         }
                     }
                     a.powers.retain(|(_, k)| !self.exponents().is_zero(k));
                 }
-            },
+            }
+        }
+        if let Factored::NonZero(a) = a {
+            a.unit = self.objects().one();
         }
     }
 
