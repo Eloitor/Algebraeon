@@ -396,10 +396,10 @@ impl<const IS_FIELD: bool> CountableSetSignature
     for EuclideanRemainderQuotientStructure<IntegerCanonicalStructure, IS_FIELD>
 {
     fn generate_all_elements(self: Arc<Self>) -> impl Iterator<Item = Self::Elem> {
-        let modulus = self.modulus().as_ref().clone();
-        (0usize..)
-            .map(Integer::from)
+        let modulus = self.size();
+        std::iter::successors(Some(Natural::ZERO), |n| Some(n + Natural::ONE))
             .take_while(move |n| n < &modulus)
+            .map(Integer::from)
     }
 }
 
@@ -428,6 +428,19 @@ mod tests {
     #[test]
     fn count_elements() {
         assert_eq!(Modulo::<26>::structure().list_all_elements().len(), 26);
+    }
+
+    #[test]
+    fn residues_for_both_modulus_signs() {
+        for n in [-3, 3] {
+            let ring = Integer::structure()
+                .euclidean_quotient_ring(Integer::from(n))
+                .unwrap();
+            assert_eq!(
+                ring.list_all_elements(),
+                vec![Integer::ZERO, Integer::ONE, Integer::TWO]
+            );
+        }
     }
 
     #[test]
