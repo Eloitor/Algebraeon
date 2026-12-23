@@ -105,7 +105,12 @@ impl<Set0: OrderedFiniteSetSignature, Set1: OrderedFiniteSetSignature> OrderedFi
     for CartesianProductSetStructure<Set0, Set1>
 {
     fn list_all_elements_ordered(self: &Arc<Self>) -> Vec<Self::Elem> {
-        self.list_all_elements()
+        let right = self.set_1().list_all_elements_ordered();
+        let mut pairs = Vec::new();
+        for x in self.set_0().list_all_elements_ordered() {
+            pairs.extend(right.iter().map(|y| (x.clone(), y.clone())));
+        }
+        pairs
     }
 
     fn element_to_enumeration(self: &Arc<Self>, elem: &Self::Elem) -> Natural {
