@@ -34,7 +34,7 @@ pub struct Modulo<const N: usize> {
 
 impl<const N: usize> Modulo<N> {
     pub const fn new(x: usize) -> Self {
-        Self { x }
+        Self { x: x % N }
     }
 }
 
@@ -76,7 +76,7 @@ impl<const N: usize> From<Integer> for Modulo<N> {
 }
 impl<const N: usize> From<usize> for Modulo<N> {
     fn from(value: usize) -> Self {
-        Self { x: value % N }
+        Self::new(value)
     }
 }
 impl<const N: usize> From<isize> for Modulo<N> {
@@ -396,10 +396,10 @@ impl<const IS_FIELD: bool> CountableSetSignature
     for EuclideanRemainderQuotientStructure<IntegerCanonicalStructure, IS_FIELD>
 {
     fn generate_all_elements(self: Arc<Self>) -> impl Iterator<Item = Self::Elem> {
-        let modulus = self.modulus().as_ref().clone();
-        (0usize..)
-            .map(Integer::from)
+        let modulus = self.size();
+        std::iter::successors(Some(Natural::ZERO), |n| Some(n + Natural::ONE))
             .take_while(move |n| n < &modulus)
+            .map(Integer::from)
     }
 }
 
@@ -416,6 +416,14 @@ mod tests {
     use super::*;
 
     #[test]
+    fn constructor_reduces_modulo_n() {
+        const A: Modulo<5> = Modulo::new(7);
+        assert_eq!(A, Modulo::from(7usize));
+        assert_eq!(A.lift_nat(), Natural::TWO);
+        assert_eq!(Modulo::<1>::new(1), Modulo::<1>::new(0));
+    }
+
+    #[test]
     fn test_gcd_lcm() {
         for x in 0..100 {
             for y in 0..100 {
@@ -428,6 +436,19 @@ mod tests {
     #[test]
     fn count_elements() {
         assert_eq!(Modulo::<26>::structure().list_all_elements().len(), 26);
+    }
+
+    #[test]
+    fn residues_for_both_modulus_signs() {
+        for n in [-3, 3] {
+            let ring = Integer::structure()
+                .euclidean_quotient_ring(Integer::from(n))
+                .unwrap();
+            assert_eq!(
+                ring.list_all_elements(),
+                vec![Integer::ZERO, Integer::ONE, Integer::TWO]
+            );
+        }
     }
 
     #[test]

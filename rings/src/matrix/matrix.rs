@@ -37,7 +37,9 @@ impl<Set> Matrix<Set> {
 
 impl<Set: PartialEq> PartialEq for Matrix<Set> {
     fn eq(&self, other: &Self) -> bool {
-        self.eq_repr() == other.eq_repr()
+        self.rows() == other.rows()
+            && self.cols() == other.cols()
+            && self.eq_repr() == other.eq_repr()
     }
 }
 
@@ -45,6 +47,8 @@ impl<Set: Eq> Eq for Matrix<Set> {}
 
 impl<Set: Hash> Hash for Matrix<Set> {
     fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
+        self.rows().hash(state);
+        self.cols().hash(state);
         self.eq_repr().hash(state)
     }
 }
@@ -590,7 +594,7 @@ impl<RS: RingSignature> MatrixStructure<RS> {
             .map(|c| {
                 self.ring().sum(
                     &(0..mat.rows())
-                        .map(|r| self.ring().mul(mat.at(r, c).unwrap(), row[r].borrow()))
+                        .map(|r| self.ring().mul(row[r].borrow(), mat.at(r, c).unwrap()))
                         .collect::<Vec<_>>(),
                 )
             })
@@ -798,6 +802,14 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn dimensions_are_part_of_matrix_equality() {
+        let a = Matrix::<i32>::from_row(vec![1, 2]);
+        assert_ne!(a, a.transpose_ref());
+        assert_eq!(a, Matrix::from_col(vec![1, 2]).transpose());
+        assert_ne!(Matrix::full(0, 3, &1), Matrix::full(0, 2, &1));
+    }
 
     #[test]
     fn test_join_rows() {
@@ -1237,6 +1249,20 @@ mod tests {
 
             assert_eq!(Matrix::mul(&a, &b).unwrap(), c);
         }
+    }
+
+    #[test]
+    fn row_application_agrees_with_quaternion_matrix_multiplication() {
+        use crate::quaternion_algebra::QuaternionAlgebraStructure;
+        let h =
+            QuaternionAlgebraStructure::new(Rational::structure(), -Rational::ONE, -Rational::ONE);
+        let matrices = h.matrix_structure();
+        let m = Matrix::from_row(vec![h.j()]);
+        let row = Matrix::from_row(vec![h.i()]);
+        let product = matrices.mul(&row, &m).unwrap();
+        let v = matrices.apply_row(&m, &[h.i()]);
+        assert!(h.equal(&v[0], product.at(0, 0).unwrap()));
+        assert!(h.equal(&v[0], &h.k()));
     }
 
     #[test]

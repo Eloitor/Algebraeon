@@ -63,6 +63,8 @@ impl<S: SetSignature + EqSignature> UnorderedPairs<S> {
         a: &S::Elem,
         b: &S::Elem,
     ) -> Result<UnorderedPair<S::Elem>, String> {
+        self.set.validate_element(a)?;
+        self.set.validate_element(b)?;
         if self.set.equal(a, b) {
             Err("UnorderedPair elements must be distinct".to_string())
         } else {
@@ -84,6 +86,19 @@ impl<S: SetSignature + EqSignature> SetSignature for UnorderedPairs<S> {
         } else {
             Ok(())
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn unordered_pair_requires_two_members() {
+        let pairs = UnorderedPairs::new(crate::sets::EnumeratedFiniteSetStructure::new(2));
+        assert!(pairs.new_pair(&0, &1).is_ok());
+        assert!(pairs.new_pair(&0, &2).is_err());
+        assert!(pairs.new_pair(&2, &1).is_err());
+        assert!(pairs.new_pair(&1, &1).is_err());
     }
 }
 

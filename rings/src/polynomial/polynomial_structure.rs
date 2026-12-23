@@ -871,7 +871,7 @@ impl<RS: IntegralDomainSignature> PolynomialStructure<RS> {
     ) -> Polynomial<RS::Elem> {
         // The GCD (up to scalar mul) is the last subresultant pseudoremainder
         let (mut prs, _) = self.pseudo_remainder_subresultant_sequence(a, b);
-        prs.pop().unwrap()
+        prs.pop().unwrap_or_else(|| self.zero())
     }
 
     pub fn resultant(
@@ -879,21 +879,28 @@ impl<RS: IntegralDomainSignature> PolynomialStructure<RS> {
         a: Polynomial<RS::Elem>,
         b: Polynomial<RS::Elem>,
     ) -> RS::Elem {
-        if self.is_zero(&a) || self.is_zero(&b) {
+        let (Some(m), Some(n)) = (self.degree(&a), self.degree(&b)) else {
+            return self.coeff_ring().zero();
+        };
+        // The remainder sequence puts the higher degree first. Interchanging
+        // the arguments of the resultant contributes a factor (-1)^(mn).
+        let negate = m < n && m % 2 == 1 && n % 2 == 1;
+        let (mut prs, mut ssres) = self.pseudo_remainder_subresultant_sequence(a, b);
+        if self.degree(&prs.pop().unwrap()).unwrap() > 0 {
             self.coeff_ring().zero()
         } else {
-            let (mut prs, mut ssres) = self.pseudo_remainder_subresultant_sequence(a, b);
-            if self.degree(&prs.pop().unwrap()).unwrap() > 0 {
-                self.coeff_ring().zero()
+            let res = ssres.pop().unwrap();
+            if negate {
+                self.coeff_ring().neg(&res)
             } else {
-                ssres.pop().unwrap()
+                res
             }
         }
     }
 
     pub fn is_squarefree(self: &Arc<Self>, p: &Polynomial<RS::Elem>) -> bool {
         let dp = self.derivative(p.clone());
-        self.degree(&self.subresultant_gcd(p.clone(), dp)).unwrap() == 0
+        self.degree(&self.subresultant_gcd(p.clone(), dp)) == Some(0)
     }
 
     pub fn discriminant(
@@ -907,11 +914,20 @@ impl<RS: IntegralDomainSignature> PolynomialStructure<RS> {
                 } else {
                     let an = self.coeff(&p, n).as_ref().clone(); // leading coeff
                     let dp = self.derivative(p.clone());
-                    let disc = self
-                        .coeff_ring()
-                        .try_divide(&self.resultant(p, dp), &an)
-                        .unwrap();
-                    // multiply by (-1)^{n(n+1)/2}
+                    let Some(m) = self.degree(&dp) else {
+                        return Ok(self.coeff_ring().zero());
+                    };
+                    // The resultant uses the actual degree m of the derivative.
+                    // Each missing leading term contributes a factor of an
+                    // before division by an in the discriminant formula.
+                    let res = self.resultant(p, dp);
+                    let ring = self.coeff_ring();
+                    let disc = if m == n - 1 {
+                        ring.try_divide(&res, &an).unwrap()
+                    } else {
+                        ring.mul(&res, &ring.nat_pow(&an, &Natural::from(n - 2 - m)))
+                    };
+                    // multiply by (-1)^{n(n-1)/2}
                     match n % 4 {
                         0 | 1 => Ok(disc),
                         2 | 3 => Ok(self.coeff_ring().neg(&disc)),
@@ -1723,6 +1739,16 @@ mod tests {
     }
 
     #[test]
+    fn zero_polynomial_gcd_and_squarefreeness() {
+        let z = Polynomial::<Integer>::zero();
+        let x = Polynomial::<Integer>::var();
+        assert_eq!(Polynomial::subresultant_gcd(&z, &z), z);
+        assert_eq!(Polynomial::subresultant_gcd(&z, &x), x);
+        assert!(!z.is_squarefree());
+        assert!(x.is_squarefree());
+    }
+
+    #[test]
     fn test_evaluate() {
         let x = &Polynomial::<Integer>::var().into_ergonomic();
         let f = (1 + x + 3 * x.pow(2) + x.pow(3) + 7 * x.pow(4) + x.pow(5)).into_verbose();
@@ -1883,6 +1909,22 @@ mod tests {
     }
 
     #[test]
+    fn resultant_preserves_argument_order() {
+        let x = Polynomial::<Integer>::var();
+        for degree in 1..=5 {
+            let mut coeffs = vec![0; degree + 1];
+            coeffs[0] = 3;
+            coeffs[degree] = 2;
+            let g = Polynomial::<Integer>::from_coeffs(coeffs);
+            assert_eq!(Polynomial::resultant(&x, &g), Integer::from(3));
+            assert_eq!(
+                Polynomial::resultant(&g, &x),
+                Integer::from(if degree % 2 == 0 { 3 } else { -3 })
+            );
+        }
+    }
+
+    #[test]
     fn test_subresultant_gcd() {
         let x = &Polynomial::<Integer>::var().into_ergonomic();
 
@@ -1925,6 +1967,24 @@ mod tests {
     //     let g = ((x + 1) * (2 * x + 3)).elem();
     //     assert_eq!(squarefree_part_by_yuns(&f), g);
     // }
+
+    #[test]
+    fn cubic_discriminants_in_characteristic_three() {
+        use crate::num_theory::modulo::const_naive::Modulo;
+        type F = Modulo<3>;
+        for a in 1..3i32 {
+            for b in 0..3i32 {
+                for c in 0..3i32 {
+                    for d in 0..3i32 {
+                        let f = Polynomial::<F>::from_coeffs(vec![d, c, b, a]);
+                        // Reduce the cubic discriminant modulo 3.
+                        let expected = b * b * c * c - a * c * c * c - b * b * b * d;
+                        assert_eq!(f.discriminant().unwrap(), F::from(expected));
+                    }
+                }
+            }
+        }
+    }
 
     #[test]
     fn test_discriminant() {
