@@ -907,11 +907,20 @@ impl<RS: IntegralDomainSignature> PolynomialStructure<RS> {
                 } else {
                     let an = self.coeff(&p, n).as_ref().clone(); // leading coeff
                     let dp = self.derivative(p.clone());
-                    let disc = self
-                        .coeff_ring()
-                        .try_divide(&self.resultant(p, dp), &an)
-                        .unwrap();
-                    // multiply by (-1)^{n(n+1)/2}
+                    let Some(m) = self.degree(&dp) else {
+                        return Ok(self.coeff_ring().zero());
+                    };
+                    // The resultant uses the actual degree m of the derivative.
+                    // Each missing leading term contributes a factor of an
+                    // before division by an in the discriminant formula.
+                    let res = self.resultant(p, dp);
+                    let ring = self.coeff_ring();
+                    let disc = if m == n - 1 {
+                        ring.try_divide(&res, &an).unwrap()
+                    } else {
+                        ring.mul(&res, &ring.nat_pow(&an, &Natural::from(n - 2 - m)))
+                    };
+                    // multiply by (-1)^{n(n-1)/2}
                     match n % 4 {
                         0 | 1 => Ok(disc),
                         2 | 3 => Ok(self.coeff_ring().neg(&disc)),
@@ -1925,6 +1934,24 @@ mod tests {
     //     let g = ((x + 1) * (2 * x + 3)).elem();
     //     assert_eq!(squarefree_part_by_yuns(&f), g);
     // }
+
+    #[test]
+    fn cubic_discriminants_in_characteristic_three() {
+        use crate::num_theory::modulo::const_naive::Modulo;
+        type F = Modulo<3>;
+        for a in 1..3i32 {
+            for b in 0..3i32 {
+                for c in 0..3i32 {
+                    for d in 0..3i32 {
+                        let f = Polynomial::<F>::from_coeffs(vec![d, c, b, a]);
+                        // Reduce the cubic discriminant modulo 3.
+                        let expected = b * b * c * c - a * c * c * c - b * b * b * d;
+                        assert_eq!(f.discriminant().unwrap(), F::from(expected));
+                    }
+                }
+            }
+        }
+    }
 
     #[test]
     fn test_discriminant() {
