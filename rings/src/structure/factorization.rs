@@ -628,6 +628,9 @@ impl<
         f: &Factored<Object::Elem, Exponent::Elem>,
         n: &Exponent::Elem,
     ) -> Factored<Object::Elem, Exponent::Elem> {
+        if self.exponents().is_zero(n) {
+            return self.one();
+        }
         match f {
             Factored::Zero => Factored::Zero,
             Factored::NonZero(f) => Factored::NonZero(NonZeroFactored {
