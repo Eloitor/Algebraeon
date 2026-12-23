@@ -826,6 +826,15 @@ mod tests {
     }
 
     #[test]
+    fn empty_sum_satisfies_polynomial_invariants() {
+        assert!(
+            MultiPolynomial::<Integer>::zero()
+                .check_invariants()
+                .is_ok()
+        );
+    }
+
+    #[test]
     fn test_reduction() {
         let x = MultiPolynomial::<Integer>::var(Variable::new(String::from("x")));
         let f = MultiPolynomial::sum(&[&x, &MultiPolynomial::neg(&x)]);

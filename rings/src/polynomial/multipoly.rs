@@ -269,10 +269,11 @@ impl<R: Clone> MultiPolynomial<R> {
             // }
         }
 
-        if !(0..self.terms.len() - 1).all(|i| {
-            Monomial::lexicographic_order(&self.terms[i].monomial, &self.terms[i + 1].monomial)
-                .is_le()
-        }) {
+        if !self
+            .terms
+            .windows(2)
+            .all(|pair| Monomial::lexicographic_order(&pair[0].monomial, &pair[1].monomial).is_le())
+        {
             return Err("terms are not sorted");
         }
 
