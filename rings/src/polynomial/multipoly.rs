@@ -111,6 +111,14 @@ impl Monomial {
     pub fn new(mut prod: Vec<VariablePower>) -> Self {
         prod.retain(|VariablePower { var: _var, pow }| pow != &0);
         prod.sort_by_key(|vpow| vpow.var.ident);
+        // A variable map may send distinct factors to the same variable.
+        prod.dedup_by(|later, earlier| {
+            if later.var != earlier.var {
+                return false;
+            }
+            earlier.pow += later.pow;
+            true
+        });
         let mut ident_lookup = HashMap::new();
         for (idx, VariablePower { var, pow: _pow }) in prod.iter().enumerate() {
             ident_lookup.insert(var.ident, idx);

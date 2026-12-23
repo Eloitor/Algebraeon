@@ -762,6 +762,19 @@ mod tests {
     use crate::structure::IntoErgonomic;
 
     #[test]
+    fn identifying_variables_in_a_product_adds_their_powers() {
+        let x = Variable::new("x");
+        let y = Variable::new("y");
+        let a = MultiPolynomial::<Integer>::var(x.clone());
+        let b = MultiPolynomial::<Integer>::var(y.clone());
+        let r = MultiPolynomial::<Integer>::structure();
+        let map = [(x.clone(), x.clone()), (y, x)].into();
+        let p = r.mul(&a, &b).apply_map_vars(map);
+        assert!(p.check_invariants().is_ok());
+        assert_eq!(p, r.mul(&a, &a));
+    }
+
+    #[test]
     fn test_monomial_ordering() {
         let xv = Variable::new(String::from("x"));
         let yv = Variable::new(String::from("y"));
