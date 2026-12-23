@@ -34,7 +34,7 @@ pub struct Modulo<const N: usize> {
 
 impl<const N: usize> Modulo<N> {
     pub const fn new(x: usize) -> Self {
-        Self { x }
+        Self { x: x % N }
     }
 }
 
@@ -76,7 +76,7 @@ impl<const N: usize> From<Integer> for Modulo<N> {
 }
 impl<const N: usize> From<usize> for Modulo<N> {
     fn from(value: usize) -> Self {
-        Self { x: value % N }
+        Self::new(value)
     }
 }
 impl<const N: usize> From<isize> for Modulo<N> {
@@ -414,6 +414,14 @@ impl<const IS_FIELD: bool> FiniteSetSignature
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn constructor_reduces_modulo_n() {
+        const A: Modulo<5> = Modulo::new(7);
+        assert_eq!(A, Modulo::from(7usize));
+        assert_eq!(A.lift_nat(), Natural::TWO);
+        assert_eq!(Modulo::<1>::new(1), Modulo::<1>::new(0));
+    }
 
     #[test]
     fn test_gcd_lcm() {
