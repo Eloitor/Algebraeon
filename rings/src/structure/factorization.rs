@@ -261,7 +261,7 @@ impl<
         a: &mut NonZeroFactored<Object::Elem, Exponent::Elem>,
         b: &NonZeroFactored<Object::Elem, Exponent::Elem>,
     ) {
-        a.unit = self.objects().units_group().compose(&a.unit, &b.unit);
+        a.unit = self.objects().one();
         for (b_p, b_k) in &b.powers {
             debug_assert!(self.objects().is_fav_assoc(b_p));
             'A_LOOP: {
