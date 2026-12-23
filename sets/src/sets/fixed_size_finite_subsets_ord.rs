@@ -67,18 +67,20 @@ impl<Set: OrdSignature + CountableSetSignature> CountableSetSignature
     for FixedSizeFiniteSubsetsByOrdStructure<Set>
 {
     fn generate_all_elements(self: Arc<Self>) -> impl Iterator<Item = Self::Elem> {
-        // if the set has more than 64 elements then we'll never generate subsets including anything beyond the 64th element, so this is fine
-        let elems = self
-            .set()
-            .clone()
-            .generate_all_elements()
-            .take(64)
-            .collect::<Vec<_>>();
-        subsets_colex(elems.len(), self.k).map(move |idx_subset| FiniteSubsetByOrd {
-            elems: idx_subset
-                .into_iter()
-                .map(|idx| elems[idx].clone())
-                .collect(),
+        let mut source = self.set().clone().generate_all_elements();
+        let mut elems = Vec::new();
+        // Colex order has nondecreasing maximum index. Stop at the first
+        // missing index, even if the size of the source is unknown.
+        subsets_colex(usize::MAX, self.k).map_while(move |indices| {
+            if let Some(&last) = indices.last() {
+                while elems.len() <= last {
+                    elems.push(source.next()?);
+                }
+            }
+            let subset = indices.into_iter().map(|idx| elems[idx].clone()).collect();
+            Some(FiniteSubsetByOrd {
+                elems: self.set().sort(subset),
+            })
         })
     }
 }
@@ -159,6 +161,19 @@ impl<Set: OrdSignature> FixedSizeFiniteSubsetsByOrdStructure<Set> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn enumerate_past_64_elements() {
+        let s = crate::sets::EnumeratedFiniteSetStructure::new(65);
+        for (k, count) in [(0, 1), (1, 65), (2, 2080), (65, 1), (66, 0)] {
+            assert_eq!(
+                s.fixed_size_finite_subsets(k)
+                    .generate_all_elements()
+                    .count(),
+                count
+            );
+        }
+    }
 
     #[test]
     fn enumerate() {
