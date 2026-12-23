@@ -173,7 +173,9 @@ impl<const N: usize> ZeroSignature for ModuloCanonicalStructure<N> {
 
 impl<const N: usize> AdditionSignature for ModuloCanonicalStructure<N> {
     fn add(self: &Arc<Self>, a: &Self::Elem, b: &Self::Elem) -> Self::Elem {
-        Modulo { x: (a.x + b.x) % N }
+        Modulo {
+            x: ((a.x as u128 + b.x as u128) % N as u128) as usize,
+        }
     }
 }
 
@@ -213,7 +215,9 @@ impl<const N: usize> OneSignature for ModuloCanonicalStructure<N> {
 
 impl<const N: usize> MultiplicationSignature for ModuloCanonicalStructure<N> {
     fn mul(self: &Arc<Self>, a: &Self::Elem, b: &Self::Elem) -> Self::Elem {
-        Modulo { x: (a.x * b.x) % N }
+        Modulo {
+            x: ((a.x as u128 * b.x as u128) % N as u128) as usize,
+        }
     }
 }
 
