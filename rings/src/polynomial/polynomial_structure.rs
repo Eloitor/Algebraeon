@@ -879,14 +879,21 @@ impl<RS: IntegralDomainSignature> PolynomialStructure<RS> {
         a: Polynomial<RS::Elem>,
         b: Polynomial<RS::Elem>,
     ) -> RS::Elem {
-        if self.is_zero(&a) || self.is_zero(&b) {
+        let (Some(m), Some(n)) = (self.degree(&a), self.degree(&b)) else {
+            return self.coeff_ring().zero();
+        };
+        // The remainder sequence puts the higher degree first. Interchanging
+        // the arguments of the resultant contributes a factor (-1)^(mn).
+        let negate = m < n && m % 2 == 1 && n % 2 == 1;
+        let (mut prs, mut ssres) = self.pseudo_remainder_subresultant_sequence(a, b);
+        if self.degree(&prs.pop().unwrap()).unwrap() > 0 {
             self.coeff_ring().zero()
         } else {
-            let (mut prs, mut ssres) = self.pseudo_remainder_subresultant_sequence(a, b);
-            if self.degree(&prs.pop().unwrap()).unwrap() > 0 {
-                self.coeff_ring().zero()
+            let res = ssres.pop().unwrap();
+            if negate {
+                self.coeff_ring().neg(&res)
             } else {
-                ssres.pop().unwrap()
+                res
             }
         }
     }
@@ -1880,6 +1887,22 @@ mod tests {
         assert_eq!(p.eval_var_pow(0), Polynomial::zero());
         assert_eq!(p.eval_var_pow(1), Polynomial::zero());
         assert_eq!(p.eval_var_pow(2), Polynomial::zero());
+    }
+
+    #[test]
+    fn resultant_preserves_argument_order() {
+        let x = Polynomial::<Integer>::var();
+        for degree in 1..=5 {
+            let mut coeffs = vec![0; degree + 1];
+            coeffs[0] = 3;
+            coeffs[degree] = 2;
+            let g = Polynomial::<Integer>::from_coeffs(coeffs);
+            assert_eq!(Polynomial::resultant(&x, &g), Integer::from(3));
+            assert_eq!(
+                Polynomial::resultant(&g, &x),
+                Integer::from(if degree % 2 == 0 { 3 } else { -3 })
+            );
+        }
     }
 
     #[test]
