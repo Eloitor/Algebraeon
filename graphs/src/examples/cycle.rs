@@ -15,11 +15,17 @@ pub struct UndirectedCycleGraph<Vertices: SetSignature> {
 }
 
 impl<Vertices: SetSignature> UndirectedCycleGraph<Vertices> {
-    pub fn new(vertices: Arc<Vertices>, n: usize) -> Result<Arc<Self>, String> {
+    pub fn new(vertices: Arc<Vertices>, n: usize) -> Result<Arc<Self>, String>
+    where
+        Vertices: FiniteSetSignature,
+    {
         if n < 3 {
             return Err("Cycle graphs must have at least 3 vertices for simple graphs".to_string());
         }
 
+        if vertices.size() != Natural::from(n) {
+            return Err("The vertex set must have exactly n elements".to_string());
+        }
         Ok(Self { vertices, n }.into())
     }
 
@@ -103,11 +109,17 @@ pub struct DirectedCycleGraph<Vertices: SetSignature> {
 }
 
 impl<Vertices: SetSignature> DirectedCycleGraph<Vertices> {
-    pub fn new(vertices: Arc<Vertices>, n: usize) -> Result<Arc<Self>, String> {
+    pub fn new(vertices: Arc<Vertices>, n: usize) -> Result<Arc<Self>, String>
+    where
+        Vertices: FiniteSetSignature,
+    {
         if n < 3 {
             return Err("Cycle graphs must have at least 3 vertices for simple graphs".to_string());
         }
 
+        if vertices.size() != Natural::from(n) {
+            return Err("The vertex set must have exactly n elements".to_string());
+        }
         Ok(Self { vertices, n }.into())
     }
 
