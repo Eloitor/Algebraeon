@@ -37,6 +37,8 @@ impl<
         SURJECTIVE,
     >
 {
+    /// # Panics
+    /// If surjectivity is required and the images do not generate the target.
     pub fn new(
         ring: Arc<Ring>,
         domain: Arc<FinitelyFreeModuleStructure<SetDomain, Ring>>,
@@ -47,15 +49,25 @@ impl<
         debug_assert_eq!(ring, range.ring());
         debug_assert_eq!(domain.rank(), matrix.cols());
         debug_assert_eq!(range.rank(), matrix.rows());
-        #[cfg(debug_assertions)]
-        {
-            let rank = MatrixStructure::<Ring>::new(ring.clone()).rank(matrix.clone());
+        let mats = MatrixStructure::new(ring.clone());
+        if SURJECTIVE {
+            // Full rank alone does not imply surjectivity over a Bezout domain.
+            // A full row rank column Hermite form spans the target exactly
+            // when its triangular block has unit diagonal.
+            let (h, _, _, pivots) = mats.col_hermite_algorithm(matrix.clone());
+            assert_eq!(pivots.len(), range.rank());
+            assert!(
+                pivots
+                    .iter()
+                    .enumerate()
+                    .all(|(c, &r)| ring.is_unit(h.at(r, c).unwrap())),
+                "the columns do not generate the target module"
+            );
             if INJECTIVE {
-                assert_eq!(rank, domain.rank());
+                assert_eq!(pivots.len(), domain.rank());
             }
-            if SURJECTIVE {
-                assert_eq!(rank, range.rank());
-            }
+        } else if INJECTIVE {
+            debug_assert_eq!(mats.rank(matrix.clone()), domain.rank());
         }
         Self {
             ring,
@@ -123,6 +135,8 @@ impl<
     Ring: BezoutDomainSignature,
 > FreeModuleFiniteNumberedBasisLinearTransformation<SetDomain, SetRange, Ring, false, true>
 {
+    /// # Panics
+    /// If surjectivity is required and the images do not generate the target.
     pub fn construct_surjective(
         ring: Arc<Ring>,
         domain: Arc<FinitelyFreeModuleStructure<SetDomain, Ring>>,
@@ -139,6 +153,8 @@ impl<
     Ring: BezoutDomainSignature,
 > FreeModuleFiniteNumberedBasisLinearTransformation<SetDomain, SetRange, Ring, true, true>
 {
+    /// # Panics
+    /// If surjectivity is required and the images do not generate the target.
     pub fn construct_bijective(
         ring: Arc<Ring>,
         domain: Arc<FinitelyFreeModuleStructure<SetDomain, Ring>>,
