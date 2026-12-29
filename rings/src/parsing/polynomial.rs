@@ -433,6 +433,13 @@ impl Expr {
                         // Not our variable - this should have been caught in variable checking
                         panic!("Unexpected variable in power expression");
                     }
+                } else if let Expr::Num(n) = p.base.as_ref() {
+                    if let Expr::Num(exp) = p.exponent.as_ref() {
+                        let exponent = Natural::try_from(&exp.numerator).unwrap();
+                        let base = n.numerator.clone() / n.denominator.clone();
+                        *terms.entry(0).or_insert(Integer::ZERO) +=
+                            coefficient * base.nat_pow(&exponent);
+                    }
                 } else if let Expr::Grouped(inner) = p.base.as_ref() {
                     // (expression)^n
                     if let Expr::Num(exp) = p.exponent.as_ref() {
@@ -619,6 +626,14 @@ impl Expr {
                     } else {
                         // Not our variable - this should have been caught in variable checking
                         panic!("Unexpected variable in power expression");
+                    }
+                } else if let Expr::Num(n) = p.base.as_ref() {
+                    if let Expr::Num(exp) = p.exponent.as_ref() {
+                        let exponent = Natural::try_from(&exp.numerator).unwrap();
+                        let base =
+                            Rational::from_integers(n.numerator.clone(), n.denominator.clone());
+                        *terms.entry(0).or_insert(Rational::ZERO) +=
+                            coefficient * base.nat_pow(&exponent);
                     }
                 } else if let Expr::Grouped(inner) = p.base.as_ref() {
                     // (expression)^n
