@@ -407,7 +407,11 @@ impl<K: AlgebraicNumberFieldSignature, const MAXIMAL: bool> CancellativeMultipli
     for OrderWithBasis<K, MAXIMAL>
 {
     fn try_divide(self: &Arc<Self>, a: &Self::Elem, b: &Self::Elem) -> Option<Self::Elem> {
-        Some(self.mul(a, &self.try_reciprocal(b)?))
+        let inclusion = self.outbound_order_to_anf_inclusion();
+        let quotient = self
+            .anf()
+            .try_divide(&inclusion.image(a), &inclusion.image(b))?;
+        inclusion.try_preimage(&quotient)
     }
 }
 
