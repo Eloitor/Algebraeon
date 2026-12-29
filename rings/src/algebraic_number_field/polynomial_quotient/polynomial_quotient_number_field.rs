@@ -41,6 +41,10 @@ impl Polynomial<Rational> {
         Vec<Polynomial<Rational>>,
     ) {
         let roots = self.primitive_part_fof().all_complex_roots();
+        if roots.is_empty() {
+            // Adjoining no roots leaves Q, represented as Q[x]/(x).
+            return (Polynomial::var().algebraic_number_field_unchecked(), vec![]);
+        }
         let (g, roots_rel_g) = anf_multi_primitive_element_theorem(roots.iter().collect());
         (g.generated_algebraic_number_field(), roots_rel_g)
     }
