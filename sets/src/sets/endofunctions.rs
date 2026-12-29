@@ -40,4 +40,9 @@ impl<X: FiniteSetSignature + EqSignature> CountableSetSignature for FiniteSetEnd
     }
 }
 
-impl<X: FiniteSetSignature + EqSignature> FiniteSetSignature for FiniteSetEndofunctions<X> {}
+impl<X: FiniteSetSignature + EqSignature> FiniteSetSignature for FiniteSetEndofunctions<X> {
+    fn size(self: &Arc<Self>) -> Natural {
+        let n = self.set.size();
+        n.pow(&n)
+    }
+}
