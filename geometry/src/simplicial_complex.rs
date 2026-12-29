@@ -631,8 +631,12 @@ where
 
                     let pt_img_img = nbd_boundary_affine_subspace.unembed_point(&pt_img).unwrap();
 
+                    // The rim also contains lower-dimensional faces. Only
+                    // its facets span hyperplanes in the boundary subspace.
+                    let boundary_space = nbd_boundary_affine_subspace.embedded_space();
                     let rim_img_img = rim_img
                         .iter()
+                        .filter(|spx| spx.n() + 1 == boundary_space.affine_dimension())
                         .map(|spx| {
                             OrientedSimplex::new_with_negative_point(
                                 nbd_boundary_affine_subspace.embedded_space(),
