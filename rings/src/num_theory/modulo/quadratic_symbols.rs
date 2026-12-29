@@ -25,6 +25,9 @@ impl std::ops::Mul for QuadraticSymbolValue {
 
 impl QuadraticSymbolValue {
     pub fn nat_pow(&self, k: &Natural) -> Self {
+        if k == &Natural::ZERO {
+            return Self::Pos;
+        }
         match self {
             Self::Zero => Self::Zero,
             Self::Pos => Self::Pos,
