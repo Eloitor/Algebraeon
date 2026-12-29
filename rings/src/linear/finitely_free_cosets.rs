@@ -247,8 +247,10 @@ impl<
                     )),
             )
             .into_row_basis_matrix();
-        // the coordinates to keep track of coefficient sum will intersect somewhere
-        debug_assert!(linearlized_intersection_row_basis.rows() >= 1);
+        // A trivial intersection has no vector with first coordinate one.
+        if linearlized_intersection_row_basis.rows() == 0 {
+            return FinitelyFreeSubmoduleAffineSubset::Empty;
+        }
         debug_assert!(linearlized_intersection_row_basis.cols() >= 1);
 
         #[cfg(debug_assertions)]
