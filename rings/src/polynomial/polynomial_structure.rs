@@ -146,8 +146,8 @@ impl<RS: SemiRingSignature + EqSignature + ToStringSignature> ToStringSignature
             };
 
             let mut s = String::new();
-            for (idx, (power, coeff)) in elem.coeffs.iter().enumerate().rev().enumerate() {
-                let first = idx == 0;
+            for (power, coeff) in elem.coeffs.iter().enumerate().rev() {
+                let first = s.is_empty();
                 let constant = power == 0;
 
                 if !self.coeff_ring().is_zero(coeff) {
