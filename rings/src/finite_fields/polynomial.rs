@@ -134,6 +134,10 @@ impl<FS: FiniteFieldSignature> SquarefreeFactored<FS> {
     }
 
     pub fn pow(mut self, power: &Natural) -> Self {
+        self.unit = self.poly_ring.coeff_ring().nat_pow(&self.unit, power);
+        if power == &Natural::ZERO {
+            self.squarefree_factors.clear();
+        }
         for (_, poly_power) in &mut self.squarefree_factors {
             *poly_power *= power;
         }
