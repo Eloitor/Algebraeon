@@ -91,7 +91,18 @@ impl<
         if x.row_basis.cols() != self.module().rank() {
             return Err("dimensions don't match".to_string());
         }
-        // TODO: more checks
+        // The same element type may represent scalars in different rings.
+        // A pivot in the original ring may vanish in this one.
+        let ring = self.ring();
+        for (r, &c) in x.pivots.iter().enumerate() {
+            for a in x.row_basis.get_row_refs(r) {
+                ring.validate_element(a)?;
+            }
+            let pivot = x.row_basis.at(r, c).unwrap();
+            if ring.is_zero(pivot) || !ring.equal(pivot, &ring.factor_fav_assoc(pivot).1) {
+                return Err("invalid Hermite pivot in the coefficient ring".to_string());
+            }
+        }
         Ok(())
     }
 }
