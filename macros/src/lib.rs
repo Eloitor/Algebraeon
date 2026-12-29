@@ -469,7 +469,12 @@ fn expand_meta_trait(trait_item: &ItemTrait) -> proc_macro2::TokenStream {
     let mut errors = Vec::new();
     for item in &trait_item.items {
         if let TraitItem::Fn(TraitItemFn { attrs, sig, .. }) = item {
-            if attrs.iter().any(|attr| attr.path().is_ident("skip_meta")) {
+            if attrs.iter().any(|attr| {
+                attr.path()
+                    .segments
+                    .last()
+                    .is_some_and(|s| s.ident == "skip_meta")
+            }) {
                 continue;
             }
 
