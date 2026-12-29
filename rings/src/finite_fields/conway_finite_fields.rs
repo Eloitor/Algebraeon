@@ -280,9 +280,8 @@ impl InjectiveFunctionMorphism<ConwayFiniteFieldStructure, ConwayFiniteFieldStru
     fn try_preimage(self: &Arc<Self>, x: &Polynomial<Integer>) -> Option<Polynomial<Integer>> {
         Some(
             self.domain().from_vector(
-                self.inclusion
-                    .clone()
-                    .col_solve(&self.range().to_vector(x))?,
+                self.mat_mod_p
+                    .col_solve(self.inclusion.clone(), &self.range().to_vector(x))?,
             ),
         )
     }
