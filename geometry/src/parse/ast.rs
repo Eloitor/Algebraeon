@@ -63,58 +63,27 @@ pub enum ShapeExpression {
 }
 
 impl ShapeExpression {
-    fn dimension(&self) -> Result<usize, ()> {
-        let mut same_dim = None;
-        for next_dim in match self {
-            ShapeExpression::Union(left, right) => {
-                vec![left.dimension(), right.dimension()]
-            }
-            ShapeExpression::Intersect(left, right) => {
-                vec![left.dimension(), right.dimension()]
-            }
-            ShapeExpression::MinkowskiSum(left, right) => {
-                vec![left.dimension(), right.dimension()]
-            }
-            ShapeExpression::Difference(left, right) => {
-                vec![left.dimension(), right.dimension()]
-            }
-            ShapeExpression::Point(point) => {
-                vec![Ok(point.dimension())]
-            }
-            ShapeExpression::ConvexHull(points) => {
-                points.iter().map(|pt| Ok(pt.dimension())).collect()
-            }
-            ShapeExpression::ConvexHullInterior(points) => {
-                points.iter().map(|pt| Ok(pt.dimension())).collect()
-            }
-            ShapeExpression::ConvexHullBoundary(points) => {
-                points.iter().map(|pt| Ok(pt.dimension())).collect()
-            }
-            ShapeExpression::Lines(points) => points.iter().map(|pt| Ok(pt.dimension())).collect(),
-            ShapeExpression::Loop(points) => points.iter().map(|pt| Ok(pt.dimension())).collect(),
-            ShapeExpression::Polygon(points) => {
-                points.iter().map(|pt| Ok(pt.dimension())).collect()
-            }
-            ShapeExpression::PolygonInterior(points) => {
-                points.iter().map(|pt| Ok(pt.dimension())).collect()
-            }
-        } {
-            if let Ok(next_dim) = next_dim {
-                if let Some(current_d) = same_dim {
-                    if current_d != next_dim {
-                        return Err(());
-                    }
-                } else {
-                    same_dim = Some(next_dim)
-                }
-            } else {
-                return Err(());
-            }
-        }
-        if let Some(dim) = same_dim {
-            Ok(dim)
-        } else {
-            Err(())
+    // Empty point lists impose no constraint on the ambient dimension.
+    fn dimension(&self) -> Result<Option<usize>, ()> {
+        let merge = |a, b| match (a, b) {
+            (Some(x), Some(y)) if x != y => Err(()),
+            _ => Ok(a.or(b)),
+        };
+        match self {
+            Self::Union(left, right)
+            | Self::Intersect(left, right)
+            | Self::MinkowskiSum(left, right)
+            | Self::Difference(left, right) => merge(left.dimension()?, right.dimension()?),
+            Self::Point(point) => Ok(Some(point.dimension())),
+            Self::ConvexHull(points)
+            | Self::ConvexHullInterior(points)
+            | Self::ConvexHullBoundary(points)
+            | Self::Lines(points)
+            | Self::Loop(points)
+            | Self::Polygon(points)
+            | Self::PolygonInterior(points) => points
+                .iter()
+                .try_fold(None, |dim, point| merge(dim, Some(point.dimension()))),
         }
     }
 
@@ -157,9 +126,9 @@ impl ShapeExpression {
                 .into_partial_simplicial_complex(),
             ShapeExpression::Lines(points) => {
                 let mut shape = space.empty_subset().into_partial_simplicial_complex();
-                for i in 0..points.len() - 1 {
-                    let p0 = points[i].to_vector(space);
-                    let p1 = points[i + 1].to_vector(space);
+                for pair in points.windows(2) {
+                    let p0 = pair[0].to_vector(space);
+                    let p1 = pair[1].to_vector(space);
                     shape = shape.union(
                         &space
                             .convex_hull(vec![p0, p1])
@@ -227,7 +196,10 @@ impl ShapeExpression {
     pub fn to_partial_simplicial_complex_root(
         &self,
     ) -> PartialSimplicialComplex<RationalCanonicalStructure> {
-        let n = self.dimension().unwrap();
+        let n = self
+            .dimension()
+            .unwrap()
+            .expect("No ambient dimension specified");
         let space = AffineSpace::new_linear(Rational::structure(), n);
         self.to_partial_simplicial_complex(&space)
     }
