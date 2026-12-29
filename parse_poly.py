@@ -80,31 +80,20 @@ x^6+27578084871448383028954307699482484177292371088638694175094794599157673413\
 695851695392136506189951269510197196422658686311058576638802668886157406871291\
 17228288314207488263153874611799588864
 """
+import json
 import re
 
+
 def convert_polynomial(poly_str):
-    # Regular expression to match terms in the polynomial
-    term_pattern = re.compile(r'([+-]?\d+)(?:\*x(?:\^(\d+))?)?')
-    
-    # Function to process a single term
-    def process_term(match):
-        coeff = match.group(1)  # Coefficient (e.g., 2, -4, 1)
-        exponent = match.group(2)  # Exponent (e.g., 3, or None)
-        
-        coeff_str = f'Integer::from_str("{coeff}").unwrap()'
-        
-        if exponent:
-            return f'\n + {coeff_str} * x.pow({exponent})'
-        elif '*x' in match.group(0):
-            return f'\n + {coeff_str} * x'
-        else:
-            return f"\n + {coeff_str}"
-
-    # Replace each term in the polynomial string
-    converted_terms = [process_term(m) for m in term_pattern.finditer(poly_str)]
-
-    # Join terms into the final string
-    return ' '.join(converted_terms)
+    """Emit a Rust expression for an integer polynomial in x."""
+    poly_str = poly_str.strip()
+    if not re.fullmatch(r"[0-9x+*^() \t\n\r-]+", poly_str):
+        raise ValueError("expected an integer polynomial in x")
+    # Keep unit coefficients and exponents intact. Let the Rust polynomial
+    # parser handle the expression instead of matching runs of digits.
+    literal = json.dumps(poly_str)
+    return f'algebraeon_rings::parsing::parse_integer_polynomial({literal}, "x").unwrap()'
 
 
-print(convert_polynomial(p))
+if __name__ == "__main__":
+    print(convert_polynomial(p))
