@@ -413,7 +413,9 @@ where
             // It is a polynomial with multipolynomial coefficients where all coefficients are constant
             // So we can defer to a univariate factoring algorithm
             Some(poly) => {
-                let (unit, factors) = factor_poly(&poly).into_unit_and_powers().unwrap();
+                let Some((unit, factors)) = factor_poly(&poly).into_unit_and_powers() else {
+                    return Factored::Zero;
+                };
                 self.factorizations().new_unit_and_powers_unchecked(
                     unit.apply_map_into(MultiPolynomial::constant),
                     factors
