@@ -996,7 +996,7 @@ impl<RS: GreatestCommonDivisorSignature> PolynomialStructure<RS> {
         a: Polynomial<RS::Elem>,
         b: Polynomial<RS::Elem>,
     ) -> Polynomial<RS::Elem> {
-        if self.is_zero(&a) {
+        let g = if self.is_zero(&a) {
             b
         } else if self.is_zero(&b) {
             a
@@ -1009,7 +1009,8 @@ impl<RS: GreatestCommonDivisorSignature> PolynomialStructure<RS> {
                 .unwrap()
                 .1;
             self.mul(&Polynomial::constant(g_content), &g_prim)
-        }
+        };
+        self.fav_assoc(&g)
     }
 }
 
