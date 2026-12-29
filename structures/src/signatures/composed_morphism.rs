@@ -47,11 +47,11 @@ impl<A: Signature, B: Signature, C: Signature, AB: Morphism<A, B>, BC: Morphism<
         self.b_to_c.range()
     }
 
-    pub fn a_to_b(&self) -> &AB {
+    pub fn a_to_b(&self) -> &Arc<AB> {
         &self.a_to_b
     }
 
-    pub fn b_to_c(&self) -> &BC {
+    pub fn b_to_c(&self) -> &Arc<BC> {
         &self.b_to_c
     }
 }
