@@ -203,20 +203,18 @@ impl FinitelyGeneratedGroupElement {
         }
     }
     pub fn pow(&self, n: isize) -> Self {
-        match n.cmp(&0) {
-            std::cmp::Ordering::Equal => Self::identity(),
-            std::cmp::Ordering::Less => self.pow(-n).inv(),
-            std::cmp::Ordering::Greater => {
-                let mut pow_product = vec![];
-                for _ in 0..n {
-                    for x in &self.product {
-                        pow_product.push(*x);
-                    }
-                }
-                Self {
-                    product: pow_product,
-                }
-            }
+        if self.product.is_empty() || n == 0 {
+            return Self::identity();
+        }
+        let inverse;
+        let base = if n < 0 {
+            inverse = self.inv();
+            &inverse
+        } else {
+            self
+        };
+        Self {
+            product: base.product.repeat(n.unsigned_abs()),
         }
     }
 }
