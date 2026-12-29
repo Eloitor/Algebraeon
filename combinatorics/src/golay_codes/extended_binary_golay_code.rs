@@ -1314,11 +1314,23 @@ pub fn stabilizer_perms_5_points(
 ///
 /// # Errors
 ///
-/// If the number of pairs of points given is less than 5
+/// If fewer than five distinct points have prescribed images.
 #[allow(clippy::result_unit_err)]
 pub fn find_permutations_from_mappings(
     mappings: &[(Point, Point)],
 ) -> Result<Vec<ConstSizePermutation<24, Point>>, ()> {
+    // Repeated constraints do not reduce the stabilizer.
+    let mut distinct = Vec::new();
+    for pair in mappings {
+        if distinct.contains(pair) {
+            continue;
+        }
+        if distinct.iter().any(|(x, y)| x == &pair.0 || y == &pair.1) {
+            return Ok(vec![]);
+        }
+        distinct.push(pair.clone());
+    }
+    let mappings = distinct.as_slice();
     if mappings.len() < 5 {
         return Err(());
     }
