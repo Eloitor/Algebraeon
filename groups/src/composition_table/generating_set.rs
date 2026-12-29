@@ -164,7 +164,10 @@ impl FiniteGroupMultiplicationTable {
 
         let mut smallest_gens = self.generating_set();
         for _i in 0..a - 1 {
-            if let Ok(gens) = self.try_find_generating_set(Some(smallest_gens.size() - 1)) {
+            let Some(bound) = smallest_gens.size().checked_sub(1) else {
+                break;
+            };
+            if let Ok(gens) = self.try_find_generating_set(Some(bound)) {
                 smallest_gens = gens;
             }
         }
