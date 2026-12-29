@@ -46,8 +46,11 @@ impl<
     type Elem = Function<N, Basis::Elem, Ring::Elem>;
 
     fn validate_element(self: &Arc<Self>, x: &Self::Elem) -> Result<(), String> {
-        if !x.images().all(|lambda| self.ring.is_unit(lambda)) {
-            return Err("Scalars are not all units".to_string());
+        for lambda in x.images() {
+            self.ring.validate_element(lambda)?;
+            if !self.ring.is_unit(lambda) {
+                return Err("Scalars are not all units".to_string());
+            }
         }
         Ok(())
     }
