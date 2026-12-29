@@ -104,9 +104,8 @@ impl<K: AlgebraicNumberFieldSignature, const MAXIMAL: bool> OrderIdealsStructure
                 }
             }
         }
-        // All ideals should have full rank in an order
-        debug_assert_eq!(integer_submodule.rank(), self.order().n());
-        true
+        // Only nonzero ideals use this representation.
+        integer_submodule.rank() == self.order().n()
     }
 }
 
@@ -245,15 +244,12 @@ impl<K: AlgebraicNumberFieldSignature, const MAXIMAL: bool> OrderIdealsStructure
             debug_assert!(self.order().validate_element(elem).is_ok());
         }
         let n = self.order().n();
-        let ideal = OrderIdeal::NonZero(
-            Matrix::join_cols(
-                n,
-                span.into_iter()
-                    .map(|elem| Matrix::from_cols(vec![elem]))
-                    .collect(),
-            )
-            .col_span(),
-        );
+        let submodule =
+            Matrix::join_cols(n, span.into_iter().map(Matrix::from_col).collect()).col_span();
+        if submodule.rank() == 0 {
+            return OrderIdeal::Zero;
+        }
+        let ideal = OrderIdeal::NonZero(submodule);
         #[cfg(debug_assertions)]
         self.validate_element(&ideal).unwrap();
         ideal
