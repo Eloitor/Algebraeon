@@ -21,6 +21,9 @@ where
         factor_coeff: impl Fn(&RS::Elem) -> Factored<RS::Elem, Natural>,
         primitive_factorize: &impl Fn(Polynomial<RS::Elem>) -> Factored<Polynomial<RS::Elem>, Natural>,
     ) -> Factored<Polynomial<RS::Elem>, Natural> {
+        if self.is_zero(&f) {
+            return Factored::Zero;
+        }
         #[cfg(debug_assertions)]
         let f_orig = f.clone();
         let (content, prim) = self.factor_primitive(f.clone()).unwrap();
