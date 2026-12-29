@@ -54,8 +54,30 @@ impl<Set: SetSignature> UnorderedPairs<Set> {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone)]
 pub struct UnorderedPair<T>(T, T);
+
+impl<T: PartialEq> PartialEq for UnorderedPair<T> {
+    fn eq(&self, other: &Self) -> bool {
+        (self.0 == other.0 && self.1 == other.1) || (self.0 == other.1 && self.1 == other.0)
+    }
+}
+
+impl<T: Eq> Eq for UnorderedPair<T> {}
+
+impl<T: std::hash::Hash> std::hash::Hash for UnorderedPair<T> {
+    fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
+        use std::hash::{DefaultHasher, Hasher};
+        // Order the endpoint hashes so T itself need not implement Ord.
+        let mut hashes = [&self.0, &self.1].map(|point| {
+            let mut h = DefaultHasher::new();
+            point.hash(&mut h);
+            h.finish()
+        });
+        hashes.sort_unstable();
+        hashes.hash(state);
+    }
+}
 
 impl<S: SetSignature + EqSignature> UnorderedPairs<S> {
     pub fn new_pair(
