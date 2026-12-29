@@ -13,7 +13,7 @@ The approach taken by Algebraeon to represent such sets with additional structur
  - Define a structure type `IntegersModuloN` whose objects shall represent the ring of integers modulo \\(n\\) for different values of \\(n\\).
  - Implement the desired structure by implementing signature traits on the structure type. In the case of `IntegersModuloN` the required signature traits are:
    - `Signature` the base signature trait.
-   - `SetSignature<Set = Integer>` so that instances of `Integer` shall be used to represent elements of the set of integers modulo \\(n\\).
+   - `SetSignature<Elem = Integer>` so that instances of `Integer` shall be used to represent elements of the set of integers modulo \\(n\\).
    - `EqSignature` so that pairs of `Integer`s can be tested for equality modulo \\(n\\).
    - `FiniteSetSignature` so that a list of all integers modulo \\(n\\) can be produced.
    - `SemiRingSignature` so that `Integer`s can be added and multiplied modulo \\(n\\).
@@ -37,6 +37,9 @@ impl SetSignature for IntegersModuloN {
     type Elem = Integer;
 
     fn validate_element(self: &Arc<Self>, x: &Integer) -> Result<(), String> {
+        if x < &Integer::ZERO {
+            return Err("negative representative".to_string());
+        }
         if x >= &self.n {
             return Err("too big".to_string());
         }
@@ -111,6 +114,11 @@ impl SemiRingSignature for IntegersModuloN {}
 impl RingSignature for IntegersModuloN {}
 
 let mod_6 = Arc::new(IntegersModuloN { n: 6u32.into() });
+assert!(!mod_6.is_element(&Integer::from(-1)));
+assert!(mod_6.is_element(&Integer::ZERO));
+assert!(mod_6.is_element(&Integer::from(5)));
+assert!(!mod_6.is_element(&Integer::from(6)));
+
 // Since we've given `mod_6` the structure of a ring, Algebraeon implements
 // the repeated squaring algorithm for taking very large powers modulo `n`.
 assert!(mod_6.equal(
