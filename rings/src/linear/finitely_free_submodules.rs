@@ -386,7 +386,10 @@ impl<
         }
     }
 
-    //given x contained in y, find rank(y) - rank(x) basis vectors needed to extend x to y
+    /// Return vectors completing a basis of `x` to a basis of `y`.
+    ///
+    /// # Panics
+    /// If `x` is not a direct summand of `y`, no such extension exists.
     pub fn extension_basis(
         self: &Arc<Self>,
         x: &FinitelyFreeSubmodule<Ring::Elem>,
@@ -395,28 +398,38 @@ impl<
         debug_assert!(self.validate_element(x).is_ok());
         debug_assert!(self.validate_element(y).is_ok());
 
-        //https://math.stackexchange.com/questions/2554408/how-to-find-the-basis-of-a-quotient-space
-        debug_assert!(self.contains(y, x));
-
-        let n = self.module().rank();
-        // form matrix of all vectors from [other self]
-        // row reduce and get pivots - take cols from orig to form basies of the quotient space
-
-        let mat_structure = MatrixStructure::<Ring>::new(self.ring());
-        let row_span = Matrix::join_rows(n, vec![&x.row_basis, &y.row_basis]);
-        let (_h, _u, _u_det, pivs) = mat_structure.col_hermite_algorithm(row_span.clone());
-
-        let mut extension_basis = vec![];
-        for r in pivs {
-            //dont take vectors which form a basis of lat_a
-            if r >= x.rank() {
-                extension_basis.push(row_span.get_row(r));
-            }
+        if x.rank() == 0 {
+            return y.basis();
         }
-
-        debug_assert_eq!(x.rank() + extension_basis.len(), y.rank());
-
-        extension_basis
+        // Write X = C Y in the row basis of y. Independence alone does
+        // not suffice over a PID: the completed matrix must be unimodular.
+        let coordinates = x
+            .basis()
+            .into_iter()
+            .map(|row| {
+                let (coeffs, remainder) = self.reduce_element(y, &self.module().from_vec(row));
+                assert!(
+                    self.module()
+                        .to_vec(&remainder)
+                        .iter()
+                        .all(|a| self.ring().is_zero(a)),
+                    "x must be contained in y"
+                );
+                coeffs
+            })
+            .collect();
+        let matrices = MatrixStructure::new(self.ring());
+        let (h, v, _, _) = matrices.col_hermite_algorithm(Matrix::from_rows(coordinates));
+        // C V = [T 0] with T lower triangular. When T is invertible,
+        // appending the last rows of V^-1 completes C to a basis.
+        assert!(
+            (0..x.rank()).all(|i| self.ring().is_unit(h.at(i, i).unwrap())),
+            "x must be a direct summand of y"
+        );
+        let inverse = matrices.inv(v).unwrap();
+        (x.rank()..y.rank())
+            .map(|r| matrices.apply_row(&y.row_basis, &inverse.get_row(r)))
+            .collect()
     }
 
     pub fn coset(
