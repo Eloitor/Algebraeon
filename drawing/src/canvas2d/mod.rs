@@ -165,12 +165,50 @@ impl MouseWheelZoomCamera {
         center: PhysicalPosition<f64>,
         mult: f64,
     ) {
-        // println!("{:?} {:?}", center, mult);
+        // The inverse and the shape shaders both use the determinant in f32.
+        // Ignore a scroll that would make it overflow or underflow.
+        let next_sqrt_area = self.sqrt_area * mult;
+        let scale = 2.0 / next_sqrt_area as f32;
+        if display_size.width == 0
+            || display_size.height == 0
+            || next_sqrt_area <= 0.0
+            || !(scale * scale).is_normal()
+        {
+            return;
+        }
+
         let center_before = self.pixel_to_coord(display_size, center);
-        self.sqrt_area *= mult;
-        let center_after = self.pixel_to_coord(display_size, center);
-        self.mid_x += center_before.0 - center_after.0;
-        self.mid_y += center_before.1 - center_after.1;
+        let mut next = Self {
+            sqrt_area: next_sqrt_area,
+            ..*self
+        };
+        let center_after = next.pixel_to_coord(display_size, center);
+        next.mid_x += center_before.0 - center_after.0;
+        next.mid_y += center_before.1 - center_after.1;
+        let uniform = next.get_uniform(display_size);
+        if uniform.shift.iter().all(|v| v.is_finite())
+            && uniform.matrix_inv[0][0].is_normal()
+            && uniform.matrix_inv[1][1].is_normal()
+        {
+            *self = next;
+        }
+    }
+}
+
+#[test]
+fn large_scroll_preserves_a_usable_camera() {
+    let size = PhysicalSize::new(640, 480);
+    let cursor = PhysicalPosition::new(160.0, 120.0);
+    for delta in [-250.0, 250.0] {
+        let mut camera = MouseWheelZoomCamera::new();
+        let before = camera.pixel_to_coord(size, cursor);
+        camera.zoom_event(size, cursor, 0.8f64.powf(delta));
+        assert_eq!(camera.pixel_to_coord(size, cursor), before);
+        camera.zoom_event(size, cursor, 0.5);
+        assert_eq!(camera.sqrt_area, 3.0);
+        let after = camera.pixel_to_coord(size, cursor);
+        assert!((before.0 - after.0).abs() < 1e-6);
+        assert!((before.1 - after.1).abs() < 1e-6);
     }
 }
 
