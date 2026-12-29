@@ -369,10 +369,20 @@ impl<FS: OrderedRingSignature + FieldSignature> EmbeddedAffineSubspace<FS> {
 }
 
 pub fn compose_affine_embeddings<FS: OrderedRingSignature + FieldSignature>(
-    _a_to_b: EmbeddedAffineSubspace<FS>,
-    _b_to_c: EmbeddedAffineSubspace<FS>,
+    a_to_b: EmbeddedAffineSubspace<FS>,
+    b_to_c: EmbeddedAffineSubspace<FS>,
 ) -> EmbeddedAffineSubspace<FS> {
-    todo!() // call b_to_c.embed on the defining points of a_to_b
+    assert_eq!(a_to_b.ambient_space(), b_to_c.embedded_space());
+    let embedding_points = a_to_b
+        .embedding_points
+        .iter()
+        .map(|point| b_to_c.embed_point(point))
+        .collect();
+    EmbeddedAffineSubspace {
+        ambient_space: b_to_c.ambient_space,
+        embedded_space: a_to_b.embedded_space,
+        embedding_points,
+    }
 }
 
 #[cfg(test)]
