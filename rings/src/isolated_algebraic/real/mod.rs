@@ -392,7 +392,7 @@ impl RealAlgebraic {
     pub fn approximate(&self) -> Rational {
         match self {
             RealAlgebraic::Rational(x) => x.clone(),
-            RealAlgebraic::Real(x) => (x.tight_a() + x.tight_a()) / Rational::TWO,
+            RealAlgebraic::Real(x) => (x.tight_a() + x.tight_b()) / Rational::TWO,
         }
     }
 
