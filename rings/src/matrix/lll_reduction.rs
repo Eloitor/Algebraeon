@@ -532,7 +532,7 @@ impl MatrixStructure<IntegerCanonicalStructure> {
             }
             .cmp(
                 &(&delta_numerator * &cache[k - 1].d * &cache[k - 1].d
-                    - lambda_k_km1 * lambda_k_km1),
+                    - &delta_denominator * lambda_k_km1 * lambda_k_km1),
             )
             .is_ge();
 
