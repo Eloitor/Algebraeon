@@ -416,6 +416,9 @@ impl<const N: usize, Set: ConstSizeFiniteSetSignature<N> + OrderedFiniteSetSigna
 impl<const N: usize, Set: ConstSizeFiniteSetSignature<N> + OrderedFiniteSetSignature>
     FiniteSetSignature for ConstSizePermutationsStructure<N, Set>
 {
+    fn size(self: &Arc<Self>) -> Natural {
+        self.set().size().factorial()
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

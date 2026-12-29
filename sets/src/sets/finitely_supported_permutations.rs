@@ -570,6 +570,9 @@ impl<Set: OrdSignature + FiniteSetSignature> CountableSetSignature
 impl<Set: OrdSignature + FiniteSetSignature> FiniteSetSignature
     for FinitelySupportedPermutationsStructure<Set>
 {
+    fn size(self: &Arc<Self>) -> Natural {
+        self.set().size().factorial()
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
