@@ -516,26 +516,25 @@ fn expand_meta_trait(trait_item: &ItemTrait) -> proc_macro2::TokenStream {
                     let ident = meta_sig_without_self.ident.clone();
 
                     let mut meta_args = Vec::new();
-                    #[allow(clippy::never_loop)]
-                    for arg in &mut meta_sig_without_self.inputs {
-                        match arg {
-                            FnArg::Typed(pat_type) => match pat_type.pat.as_mut() {
-                                syn::Pat::Ident(pat_ident) => {
-                                    pat_ident.mutability = None;
-                                    meta_args.push(pat_ident.clone());
-                                }
-                                _ => {
-                                    return Error::new_spanned(
-                                        trait_item,
-                                        "Invalid pattern in argument list. Must be a plain Ident.",
-                                    )
-                                    .to_compile_error();
-                                }
-                            },
-                            FnArg::Receiver(_) => {
-                                panic!();
-                            }
+                    let patterns = meta_sig_without_self.inputs.iter().any(|arg| {
+                        matches!(arg, FnArg::Typed(p) if !matches!(p.pat.as_ref(),
+                            syn::Pat::Ident(i) if i.by_ref.is_none() && i.subpat.is_none()))
+                    });
+                    for (i, arg) in meta_sig_without_self.inputs.iter_mut().enumerate() {
+                        let FnArg::Typed(pat_type) = arg else {
+                            unreachable!()
+                        };
+                        // Leave destructuring to the callee. Rename all arguments
+                        // together so a generated name cannot shadow a user binding.
+                        if patterns {
+                            let name = Ident::new(&format!("__arg{i}"), Span::mixed_site());
+                            *pat_type.pat = syn::parse_quote!(#name);
                         }
+                        let syn::Pat::Ident(pat_ident) = pat_type.pat.as_mut() else {
+                            unreachable!()
+                        };
+                        pat_ident.mutability = None;
+                        meta_args.push(pat_ident.clone());
                     }
 
                     if let Some(first) = sig.inputs.iter().nth(1) {
