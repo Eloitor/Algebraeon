@@ -4,9 +4,10 @@ source: https://math.stackexchange.com/questions/2761351/arbitrarily-accurate-ra
     \pi = sum_{k=0}^{\infty} r(k)/16^k
     where r(k) = 4/(8k+1) - 2/(8k+4) - 1/(8k+5) - 1/(8k+6)
 
-The series converges quickly to \pi from below and the tail of the series is bounded by
-    sum_{k=n+1}^{\infty} r(k)/16^k   <   106 / 16^{n-1}*12285
-
+    Each r(k) is a sum of positive decreasing differences
+    1/(8k+1) - 1/(8k+j) for j = 4, 4, 5, 6.
+    Bounding all omitted r(k) by r(n+1) gives a geometric tail
+    strictly smaller than r(n+1) / (15 * 16^n).
 */
 
 use crate::{
@@ -41,14 +42,8 @@ impl Pi {
     }
 
     fn tail_bound(&self) -> Rational {
-        if self.n == 0 {
-            Rational::from_integers(Integer::from(1), Integer::from(100))
-        } else {
-            Rational::from_integers(
-                Integer::from(106),
-                (Integer::from(16).nat_pow(&Natural::from(self.n - 1))) * Integer::from(12285),
-            )
-        }
+        let n = Natural::from(self.n);
+        r(&n + Natural::ONE) / (Rational::from(15) * Rational::from(16).nat_pow(&n))
     }
 }
 
