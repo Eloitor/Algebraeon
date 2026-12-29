@@ -362,36 +362,6 @@ impl Expr {
                     (Expr::Var(v1), Expr::Var(v2)) if v1.name == var && v2.name == var => {
                         *terms.entry(2).or_insert(Integer::from(0)) += coefficient;
                     }
-                    // Handle var * var^n pattern
-                    (Expr::Var(v), Expr::Power(pow)) if v.name == var => {
-                        if let Expr::Var(base_var) = pow.base.as_ref()
-                            && base_var.name == var
-                            && let Expr::Num(exp) = pow.exponent.as_ref()
-                            && exp.denominator == Integer::from(1)
-                        {
-                            // Convert the Integer to usize safely
-                            let exp_usize: usize = (&exp.numerator)
-                                .try_into()
-                                .expect("Exponent out of range for usize conversion");
-                            let degree = 1 + exp_usize;
-                            *terms.entry(degree).or_insert(Integer::from(0)) += coefficient;
-                        }
-                    }
-                    // Handle var^n * var pattern
-                    (Expr::Power(pow), Expr::Var(v)) if v.name == var => {
-                        if let Expr::Var(base_var) = pow.base.as_ref()
-                            && base_var.name == var
-                            && let Expr::Num(exp) = pow.exponent.as_ref()
-                            && exp.denominator == Integer::from(1)
-                        {
-                            // Convert the Integer to usize safely
-                            let exp_usize: usize = (&exp.numerator)
-                                .try_into()
-                                .expect("Exponent out of range for usize conversion");
-                            let degree = 1 + exp_usize;
-                            *terms.entry(degree).or_insert(Integer::from(0)) += coefficient;
-                        }
-                    }
                     // Handle general case using distributive property
                     (left, right) => {
                         let mut left_terms: HashMap<usize, Integer> = HashMap::new();
@@ -548,36 +518,6 @@ impl Expr {
                     // Handle var * var pattern (produces var^2)
                     (Expr::Var(v1), Expr::Var(v2)) if v1.name == var && v2.name == var => {
                         *terms.entry(2).or_insert(Rational::from(0)) += coefficient;
-                    }
-                    // Handle var * var^n pattern
-                    (Expr::Var(v), Expr::Power(pow)) if v.name == var => {
-                        if let Expr::Var(base_var) = pow.base.as_ref()
-                            && base_var.name == var
-                            && let Expr::Num(exp) = pow.exponent.as_ref()
-                            && exp.denominator == Integer::from(1)
-                        {
-                            // Convert the Integer to usize safely
-                            let exp_usize: usize = (&exp.numerator)
-                                .try_into()
-                                .expect("Exponent out of range for usize conversion");
-                            let degree = 1 + exp_usize;
-                            *terms.entry(degree).or_insert(Rational::from(0)) += coefficient;
-                        }
-                    }
-                    // Handle var^n * var pattern
-                    (Expr::Power(pow), Expr::Var(v)) if v.name == var => {
-                        if let Expr::Var(base_var) = pow.base.as_ref()
-                            && base_var.name == var
-                            && let Expr::Num(exp) = pow.exponent.as_ref()
-                            && exp.denominator == Integer::from(1)
-                        {
-                            // Convert the Integer to usize safely
-                            let exp_usize: usize = (&exp.numerator)
-                                .try_into()
-                                .expect("Exponent out of range for usize conversion");
-                            let degree = 1 + exp_usize;
-                            *terms.entry(degree).or_insert(Rational::from(0)) += coefficient;
-                        }
                     }
                     // Handle general case using distributive property
                     (left, right) => {
