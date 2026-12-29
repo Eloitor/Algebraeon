@@ -836,13 +836,14 @@ where
     //self may not be in a valid state after this operation
     fn add_simplexes_unchecked(&mut self, simplexes: Vec<(Simplex<FS>, T)>) {
         for (spx, label) in &simplexes {
-            self.simplexes.insert(
-                spx.clone(),
-                SCSpxInfo {
+            // Relabelling an existing face must preserve its cofaces.
+            self.simplexes
+                .entry(spx.clone())
+                .and_modify(|info| info.label = label.clone())
+                .or_insert_with(|| SCSpxInfo {
                     inv_bdry: HashSet::new(),
                     label: label.clone(),
-                },
-            );
+                });
         }
         for (spx, _) in simplexes {
             for bdry_spx in spx.proper_sub_simplices_not_null() {
