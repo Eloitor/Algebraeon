@@ -161,11 +161,25 @@ impl<Set: OrdSignature, Ring: SemiRingSignature + EqSignature> AdditionSignature
     }
 }
 
-impl<Set: OrdSignature, Ring: SemiRingSignature + EqSignature> CancellativeAdditionSignature
-    for FreeModuleOverOrderedSetStructure<Set, Ring>
+impl<Set: OrdSignature, Ring: SemiRingSignature + EqSignature + CancellativeAdditionSignature>
+    CancellativeAdditionSignature for FreeModuleOverOrderedSetStructure<Set, Ring>
 {
-    fn try_sub(self: &Arc<Self>, _a: &Self::Elem, _b: &Self::Elem) -> Option<Self::Elem> {
-        todo!()
+    fn try_sub(self: &Arc<Self>, a: &Self::Elem, b: &Self::Elem) -> Option<Self::Elem> {
+        use itertools::{EitherOrBoth::*, Itertools};
+
+        let ring = self.ring();
+        let mut result = Vec::new();
+        for term in a.iter().merge_join_by(b, |x, y| self.set().cmp(&x.0, &y.0)) {
+            let (index, coefficient) = match term {
+                Left((i, x)) => (i, x.clone()),
+                Right((i, y)) => (i, ring.try_sub(&ring.zero(), y)?),
+                Both((i, x), (_, y)) => (i, ring.try_sub(x, y)?),
+            };
+            if !ring.is_zero(&coefficient) {
+                result.push((index.clone(), coefficient));
+            }
+        }
+        Some(result)
     }
 }
 
