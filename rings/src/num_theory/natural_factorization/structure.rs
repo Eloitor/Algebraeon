@@ -82,6 +82,15 @@ impl FactoringStructure<NaturalCanonicalStructure, NaturalCanonicalStructure> {
 
         let factorizations = Natural::structure().factorizations();
         let n = factorizations.expand(n_factored);
+        // Modulo zero the units are 1 and -1. Only 1 is natural,
+        // and it does not generate the group of order two.
+        if n == Natural::ZERO {
+            return if x == &Natural::ONE {
+                IsPrimitiveRootResult::No
+            } else {
+                IsPrimitiveRootResult::NonUnit
+            };
+        }
         if gcd(x.clone(), n.clone()) != Natural::ONE {
             IsPrimitiveRootResult::NonUnit
         } else {
