@@ -156,8 +156,18 @@ impl<Domain: OrderedFiniteSetSignature, Range: OrderedFiniteSetSignature> Counta
 {
     fn generate_all_elements(self: Arc<Self>) -> impl Iterator<Item = Self::Elem> {
         let n: usize = self.domain().size().try_into().unwrap_or(usize::MAX);
-        (0..n)
-            .map(|_| self.range().list_all_elements())
+        let range = self.range().clone();
+        // Keep only a rank for each coordinate. A single empty factor
+        // suffices when the domain is nonempty and the range is empty.
+        let axes = if n > 0 && range.size() == Natural::ZERO {
+            1
+        } else {
+            n
+        };
+        let images = std::iter::successors(Some(Natural::ZERO), |i| Some(i + Natural::ONE))
+            .map_while(move |i| range.enumeration_to_element(&i));
+        (0..axes)
+            .map(move |_| images.clone())
             .multi_cartesian_product()
     }
 }

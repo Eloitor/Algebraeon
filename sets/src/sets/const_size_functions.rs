@@ -394,10 +394,8 @@ impl<
 > CountableSetSignature for ConstSizeFunctionsStructure<N, Domain, Range>
 {
     fn generate_all_elements(self: Arc<Self>) -> impl Iterator<Item = Self::Elem> {
-        let n: usize = self.domain().size().try_into().unwrap_or(usize::MAX);
-        (0..n)
-            .map(|_| self.range().list_all_elements())
-            .multi_cartesian_product()
+        self.forget_const()
+            .generate_all_elements()
             .map(|f| f.try_into().unwrap())
     }
 }
