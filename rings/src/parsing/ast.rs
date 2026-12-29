@@ -229,6 +229,9 @@ impl Power {
                 if n.numerator < Integer::from(0) {
                     return Err("Negative exponents not allowed in polynomials".to_string());
                 }
+                if TryInto::<usize>::try_into(&n.numerator).is_err() {
+                    return Err(format!("Exponent {} is too large", n.numerator));
+                }
             }
             _ => return Err("Exponents must be integer constants in polynomials".to_string()),
         }

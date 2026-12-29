@@ -37,6 +37,35 @@ impl Expr {
     //     }
     // }
 
+    // Bound the degree before adding or multiplying indices during expansion.
+    fn degree_bound(&self) -> Option<usize> {
+        match self {
+            Expr::Num(_) => Some(0),
+            Expr::Var(_) => Some(1),
+            Expr::Grouped(e) => e.degree_bound(),
+            Expr::Sum(s) => s.terms.iter().try_fold(0, |degree, term| {
+                Some(degree.max(term.term.degree_bound()?))
+            }),
+            Expr::Product(p) => p.left.degree_bound()?.checked_add(p.right.degree_bound()?),
+            Expr::Power(p) => {
+                let Expr::Num(n) = p.exponent.as_ref() else {
+                    return None;
+                };
+                p.base
+                    .degree_bound()?
+                    .checked_mul((&n.numerator).try_into().ok()?)
+            }
+        }
+    }
+
+    fn check_dense_size<T>(&self) -> Result<(), String> {
+        self.degree_bound()
+            .and_then(|d| d.checked_add(1))
+            .and_then(|len| std::alloc::Layout::array::<T>(len).ok())
+            .map(|_| ())
+            .ok_or_else(|| "Polynomial degree exceeds the coefficient index range".to_string())
+    }
+
     // Convert expression into univariate integer polynomial
     pub fn build_univariate_integer_polynomial(
         expression: &Expr,
@@ -44,6 +73,8 @@ impl Expr {
     ) -> Result<Polynomial<Integer>, String> {
         // First validate it's a valid polynomial
         expression.validate()?;
+
+        expression.check_dense_size::<Integer>()?;
 
         // Collect terms as (exponent, coefficient) pairs
         let mut terms: HashMap<usize, Integer> = HashMap::new();
@@ -87,6 +118,8 @@ impl Expr {
     ) -> Result<Polynomial<Rational>, String> {
         // First validate it's a valid polynomial
         expression.validate()?;
+
+        expression.check_dense_size::<Rational>()?;
 
         // Collect terms as (exponent, coefficient) pairs
         let mut terms: HashMap<usize, Rational> = HashMap::new();
