@@ -514,6 +514,23 @@ fn expand_meta_trait(trait_item: &ItemTrait) -> proc_macro2::TokenStream {
                     .visit_signature_mut(&mut meta_sig_without_self);
 
                     let ident = meta_sig_without_self.ident.clone();
+                    // Some parameters occur only in the method body. Rust
+                    // cannot infer them from the arguments or result type.
+                    let params: Vec<_> = sig
+                        .generics
+                        .params
+                        .iter()
+                        .filter_map(|p| match p {
+                            GenericParam::Type(t) => Some(&t.ident),
+                            GenericParam::Const(c) => Some(&c.ident),
+                            GenericParam::Lifetime(_) => None,
+                        })
+                        .collect();
+                    let ident = if params.is_empty() {
+                        quote!(#ident)
+                    } else {
+                        quote!(#ident::<#(#params),*>)
+                    };
 
                     let mut meta_args = Vec::new();
                     #[allow(clippy::never_loop)]
