@@ -17,7 +17,11 @@ where
     PolynomialStructure<FS>: SetSignature<Elem = Polynomial<FS::Elem>>,
 {
     fn characteristic(self: &Arc<Self>) -> Natural {
-        self.ring().characteristic()
+        if self.degree() == 0 {
+            Natural::ONE
+        } else {
+            self.ring().characteristic()
+        }
     }
 }
 
