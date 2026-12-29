@@ -51,7 +51,7 @@ impl Colour {
     }
     pub fn lime() -> Self {
         Self {
-            rgb: [1.0, 0.5, 0.0],
+            rgb: [0.5, 1.0, 0.0],
         }
     }
     pub fn pink() -> Self {
@@ -95,4 +95,10 @@ impl Colour {
             rgb: [t * self.rgb[0], t * self.rgb[1], t * self.rgb[2]],
         }
     }
+}
+
+#[test]
+fn lime_is_halfway_between_yellow_and_green() {
+    assert_eq!(Colour::lime().rgb, [0.5, 1.0, 0.0]);
+    assert_ne!(Colour::lime().rgb, Colour::orange().rgb);
 }
