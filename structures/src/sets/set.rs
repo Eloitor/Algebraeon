@@ -101,7 +101,7 @@ macro_rules! assert_enumerated_ord_finite_set {
         $set:expr,
         $size:expr
     ) => {{
-        let size = $size as usize;
+        let size = usize::try_from($size).expect("expected size must fit in usize");
         let set = $set;
         let elements = set.list_all_elements_ordered();
 
