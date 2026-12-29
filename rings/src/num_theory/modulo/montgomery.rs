@@ -71,7 +71,7 @@ impl MontgomeryModuloOddStructure {
         debug_assert_eq!(n % 2, 1);
         // Need a bound such that all operations remain in u64
         debug_assert!(n < Self::max_modulus());
-        let r = n.next_power_of_two();
+        let r = (n + 1).next_power_of_two();
         let r_mod_n = r % n;
         let mod_r_mask = r - 1;
         debug_assert_eq!(mod_r_mask + 1, r);
