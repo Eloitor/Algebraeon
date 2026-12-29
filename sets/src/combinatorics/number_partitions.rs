@@ -53,38 +53,29 @@ impl<P: Fn(usize) -> bool + Clone> Iterator for NumPartitionIterator<P> {
                 None
             }
         } else {
-            if self.first > self.n {
-                return None;
-            }
-            //looking for more than 2 pieces
-            if self.rest.is_none() {
-                self.rest = Some(Box::new(NumPartitionIterator {
-                    n: self.n - self.first,
-                    x: self.x - 1,
-                    predicate: self.predicate.clone(),
-                    min: self.min + 1,
-                    first: self.first,
-                    rest: None,
-                }));
-            }
-
-            if !(self.predicate)(self.first) {
+            // Subsequent parts must be at least as large as the first.
+            while self.first <= self.n / self.x {
+                if (self.predicate)(self.first) {
+                    let rest = self.rest.get_or_insert_with(|| {
+                        Box::new(NumPartitionIterator {
+                            n: self.n - self.first,
+                            x: self.x - 1,
+                            predicate: self.predicate.clone(),
+                            min: self.min + 1,
+                            first: self.first,
+                            rest: None,
+                        })
+                    });
+                    if let Some(mut tail) = rest.next() {
+                        let mut part = vec![self.first];
+                        part.append(&mut tail);
+                        return Some(part);
+                    }
+                }
                 self.first += 1;
                 self.rest = None;
-                return self.next();
             }
-
-            if let Some(rest_part) = self.rest.as_mut().unwrap().as_mut().next().as_mut() {
-                //yield [self.first, ...rest_part...]
-                let mut part = vec![self.first];
-                part.append(rest_part);
-                Some(part)
-            } else {
-                //exhausted all partitions of the form [self.first, ...]
-                self.first += 1;
-                self.rest = None;
-                self.next()
-            }
+            None
         }
     }
 }
