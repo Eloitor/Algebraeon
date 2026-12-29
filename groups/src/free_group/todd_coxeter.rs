@@ -408,11 +408,9 @@ the list of generators for this finitely generated group"
                 .map(|x| {
                     (0..n)
                         .map(|y| {
-                            let mut z = 0;
+                            // Each step acts by left multiplication, so apply x to y.
+                            let mut z = y;
                             for g in &paths[x] {
-                                z = gen_perms[*g].image(&z);
-                            }
-                            for g in &paths[y] {
                                 z = gen_perms[*g].image(&z);
                             }
                             z
