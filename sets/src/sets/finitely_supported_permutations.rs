@@ -173,18 +173,24 @@ impl<Set: OrdSignature> EqSignature for FinitelySupportedPermutationsStructure<S
 }
 
 impl<Set: OrdSignature> FinitelySupportedPermutationsStructure<Set> {
-    pub fn map<T>(
+    /// Relabel the support using an injection into the canonical ordered set of T.
+    ///
+    /// # Panics
+    /// Panics if two support points receive the same label.
+    pub fn map<T: MetaType>(
         self: &Arc<Self>,
         perm: <Self as SetSignature>::Elem,
         f: impl Fn(Set::Elem) -> T,
-    ) -> FinitelySupportedPermutation<T> {
-        FinitelySupportedPermutation {
-            perm: perm
-                .perm
-                .into_iter()
-                .map(|(elem, from_and_to)| (f(elem), from_and_to))
-                .collect(),
-        }
+    ) -> FinitelySupportedPermutation<T>
+    where
+        T::Signature: OrdSignature,
+    {
+        let labels: Vec<_> = perm.perm.into_iter().map(|(x, m)| (f(x), m.to)).collect();
+        let pairs = labels.iter().map(|(x, to)| (x, &labels[*to].0)).collect();
+        T::structure()
+            .finitely_supported_permutations()
+            .new_perm(pairs)
+            .expect("support labels must be distinct")
     }
 
     fn image_ref<'a>(
