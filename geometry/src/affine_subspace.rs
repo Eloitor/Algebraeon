@@ -29,8 +29,8 @@ impl<FS: OrderedRingSignature + FieldSignature> EmbeddedAffineSubspace<FS> {
         ambient_space: &AffineSpace<FS>,
         points: Vec<Vector<FS>>,
     ) -> Result<(Self, Vec<Vector<FS>>), &'static str> {
-        for point in &points {
-            debug_assert_eq!(point.ambient_space(), ambient_space);
+        if points.iter().any(|pt| pt.ambient_space() != ambient_space) {
+            return Err("Affine embedding points must belong to the ambient space");
         }
         if !ambient_space.are_points_affine_independent(points.iter().collect()) {
             return Err("Affine embedding points must be affine independent");
@@ -74,6 +74,11 @@ impl<FS: OrderedRingSignature + FieldSignature> EmbeddedAffineSubspace<FS> {
         root: &Vector<FS>,
         span: Vec<&Vector<FS>>,
     ) -> Result<(Self, Vec<Vector<FS>>), &'static str> {
+        if root.ambient_space() != ambient_space
+            || span.iter().any(|v| v.ambient_space() != ambient_space)
+        {
+            return Err("Root and directions must belong to the ambient space");
+        }
         let mut points = vec![root.clone()];
         points.extend(span.into_iter().map(|vec| root + vec));
         Self::new_affine_independent_span(ambient_space, points)
