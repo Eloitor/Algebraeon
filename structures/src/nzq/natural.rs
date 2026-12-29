@@ -815,10 +815,7 @@ impl<Exponent: Borrow<Natural>, Modulus: Borrow<Natural>> ModPow<Exponent, Modul
 impl<Modulus: Borrow<Natural>> ModInv<Modulus> for Natural {
     type Output = Option<Natural>;
     fn mod_inv(self, m: Modulus) -> Self::Output {
-        use malachite::base::num::arithmetic::traits::ModInverse;
-        Some(Natural(
-            (self.0 % &m.borrow().0).mod_inverse(&m.borrow().0)?,
-        ))
+        (&self).mod_inv(m)
     }
 }
 
@@ -826,9 +823,15 @@ impl<Modulus: Borrow<Natural>> ModInv<Modulus> for &Natural {
     type Output = Option<Natural>;
     fn mod_inv(self, m: Modulus) -> Self::Output {
         use malachite::base::num::arithmetic::traits::ModInverse;
-        Some(Natural(
-            (&self.0 % &m.borrow().0).mod_inverse(&m.borrow().0)?,
-        ))
+        let modulus = m.borrow();
+        if *modulus == Natural::ONE {
+            return Some(Natural::ZERO);
+        }
+        let residue = &self.0 % &modulus.0;
+        if residue == 0u32 {
+            return None;
+        }
+        residue.mod_inverse(&modulus.0).map(Natural)
     }
 }
 
