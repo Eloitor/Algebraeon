@@ -48,7 +48,7 @@ impl<Vertices: SetSignature + EqSignature> LooplessGraphSignature
 impl<Vertices: SetSignature + EqSignature> GraphWithEdgesSignature
     for CompleteDirectedGraph<Vertices>
 {
-    type Edges = PairsStructure<Vertices>;
+    type Edges = CompleteDirectedEdges<Vertices>;
 
     fn endpoints(
         self: &Arc<Self>,
@@ -58,10 +58,54 @@ impl<Vertices: SetSignature + EqSignature> GraphWithEdgesSignature
     }
 }
 
+/// Ordered pairs of distinct vertices of a complete directed graph.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CompleteDirectedEdges<V: EqSignature> {
+    vertices: Arc<V>,
+}
+
+impl<V: EqSignature> CompleteDirectedEdges<V> {
+    pub fn new(vertices: Arc<V>) -> Arc<Self> {
+        Arc::new(Self { vertices })
+    }
+
+    pub fn new_pair(
+        self: &Arc<Self>,
+        a: V::Elem,
+        b: V::Elem,
+    ) -> Result<(V::Elem, V::Elem), String> {
+        let edge = (a, b);
+        self.validate_element(&edge)?;
+        Ok(edge)
+    }
+}
+
+impl<V: EqSignature> Signature for CompleteDirectedEdges<V> {}
+
+impl<V: EqSignature> SetSignature for CompleteDirectedEdges<V> {
+    type Elem = (V::Elem, V::Elem);
+
+    fn validate_element(self: &Arc<Self>, edge: &Self::Elem) -> Result<(), String> {
+        self.vertices.validate_element(&edge.0)?;
+        self.vertices.validate_element(&edge.1)?;
+        if self.vertices.equal(&edge.0, &edge.1) {
+            return Err("Complete graphs do not contain loops.".to_string());
+        }
+        Ok(())
+    }
+}
+
+impl<V: EqSignature> EqSignature for CompleteDirectedEdges<V> {
+    fn equal(self: &Arc<Self>, a: &Self::Elem, b: &Self::Elem) -> bool {
+        self.vertices.equal(&a.0, &b.0) && self.vertices.equal(&a.1, &b.1)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use crate::{
         examples::CompleteDirectedGraph,
+        examples::complete_directed::CompleteDirectedEdges,
         structure::{GraphSignature, GraphWithEdgesSignature},
     };
     use algebraeon_sets::sets::*;
@@ -76,7 +120,7 @@ mod tests {
         assert!(k5.has_directed_edge(&1, &1).is_err());
         assert!(k5.has_directed_edge(&5, &1).is_err());
 
-        let fin5_pairs = PairsStructure::new(fin5.clone());
+        let fin5_pairs = CompleteDirectedEdges::new(fin5.clone());
 
         let e1 = fin5_pairs.clone().new_pair(1, 2).unwrap();
         let e2 = fin5_pairs.clone().new_pair(2, 1).unwrap();
