@@ -624,6 +624,7 @@ fn expand_meta_trait(trait_item: &ItemTrait) -> proc_macro2::TokenStream {
                         }
                     }
 
+                    let await_result = sig.asyncness.map(|_| quote!(.await));
                     let trait_ident = trait_item.ident.clone();
 
                     match receiver_type {
@@ -631,7 +632,7 @@ fn expand_meta_trait(trait_item: &ItemTrait) -> proc_macro2::TokenStream {
                             meta_methods.push(quote! {
                                 #(#attrs)*
                                 #meta_sig_without_self {
-                                    #trait_ident::#ident(&Self::structure(), #(#meta_args),*)
+                                    #trait_ident::#ident(&Self::structure(), #(#meta_args),*)#await_result
                                 }
                             });
                         }
@@ -639,7 +640,7 @@ fn expand_meta_trait(trait_item: &ItemTrait) -> proc_macro2::TokenStream {
                             meta_methods.push(quote! {
                                 #(#attrs)*
                                 #meta_sig_without_self {
-                                    #trait_ident::#ident(Self::structure(), #(#meta_args),*)
+                                    #trait_ident::#ident(Self::structure(), #(#meta_args),*)#await_result
                                 }
                             });
                         }
