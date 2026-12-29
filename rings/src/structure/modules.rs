@@ -51,6 +51,14 @@ pub trait FreeModuleSignature<Basis: SetSignature, Ring: RingSignature>:
 {
     fn basis_set(self: &Arc<Self>) -> Arc<Basis>;
 
+    /// Order of the coordinates used by vector and matrix conversions.
+    fn coordinate_basis(self: &Arc<Self>) -> Vec<Basis::Elem>
+    where
+        Basis: FiniteSetSignature,
+    {
+        self.basis_set().list_all_elements()
+    }
+
     fn to_component<'a>(
         self: &Arc<Self>,
         b: &Basis::Elem,
@@ -64,7 +72,7 @@ pub trait FinitelyFreeModuleSignature<Basis: FiniteSetSignature, Ring: RingSigna
     FreeModuleSignature<Basis, Ring> + FinitelyGeneratedModuleSignature<Basis, Ring>
 {
     fn basis(self: &Arc<Self>) -> Vec<Basis::Elem> {
-        self.basis_set().list_all_elements()
+        self.coordinate_basis()
     }
 
     fn rank(self: &Arc<Self>) -> usize {

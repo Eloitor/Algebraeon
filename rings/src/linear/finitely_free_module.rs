@@ -253,6 +253,10 @@ impl<Set: OrderedFiniteSetSignature, Ring: RingSignature> FreeModuleSignature<Se
         self.set().clone()
     }
 
+    fn coordinate_basis(self: &Arc<Self>) -> Vec<Set::Elem> {
+        self.set().list_all_elements_ordered()
+    }
+
     fn to_component<'a>(self: &Arc<Self>, b: &Set::Elem, v: &'a Self::Elem) -> Cow<'a, Ring::Elem> {
         let b: usize = self.set().element_to_enumeration(b).try_into().unwrap();
         debug_assert!(b < self.rank());
