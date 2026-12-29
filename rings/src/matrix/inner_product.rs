@@ -73,7 +73,7 @@ fn is_positive_definite<Ring: OrderedRingSignature + RealSubsetSignature>(
     let ring_mat = ring.matrix_structure();
     let n = mat.n();
     let mat = Matrix::construct(n, n, |r, c| mat.get(r, c).unwrap().clone());
-    for i in 1..n {
+    for i in 1..=n {
         if ring
             .cmp(
                 &ring_mat
