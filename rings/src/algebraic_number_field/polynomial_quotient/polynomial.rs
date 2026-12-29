@@ -127,8 +127,8 @@ impl PolynomialStructure<AlgebraicNumberFieldPolynomialQuotientStructure> {
 
         let e_vals = {
             let coeff_ring = self.coeff_ring();
-            let modulus = coeff_ring.modulus();
-            let mut min_poly_coeffs = modulus.as_ref().coeffs().collect::<Vec<_>>();
+            let modulus = coeff_ring.modulus().as_ref().fav_assoc();
+            let mut min_poly_coeffs = modulus.coeffs().collect::<Vec<_>>();
 
             let lc = min_poly_coeffs.pop().unwrap();
             debug_assert_eq!(lc, &Rational::ONE);
@@ -209,6 +209,7 @@ impl PolynomialStructure<AlgebraicNumberFieldPolynomialQuotientStructure> {
                 Rational::structure().polynomials().polynomials().resultant(
                     anf.modulus()
                         .as_ref()
+                        .fav_assoc()
                         .apply_map(|c| Polynomial::constant(c.clone())),
                     q,
                 )
