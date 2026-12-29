@@ -116,31 +116,27 @@ impl<Set: OrderedFiniteSetSignature> OrderedFiniteSetSignature
             return None;
         }
 
-        let mut elems = self
-            .set()
-            .list_all_elements_ordered()
-            .into_iter()
-            .map(Some)
-            .collect::<Vec<_>>();
-        debug_assert_eq!(Natural::from(elems.len()), n);
-
         let mut r = num.clone();
-        let mut result = vec![None; self.k];
-
-        for i in (0..self.k).rev() {
-            let mut x = i;
-            while Natural::from(x + 1) < n
-                && choose(Natural::from(x + 1), Natural::from(i + 1)) <= r
-            {
-                x += 1;
+        let mut upper = n;
+        let mut elems = Vec::with_capacity(self.k);
+        for i in (1..=self.k).rev() {
+            // Largest x below the previous index with C(x, i) <= r.
+            let k = Natural::from(i);
+            let mut lower = Natural::from(i - 1);
+            while &lower + Natural::ONE < upper {
+                let mid = (&lower + &upper) / Natural::TWO;
+                if choose(&mid, &k) <= r {
+                    lower = mid;
+                } else {
+                    upper = mid;
+                }
             }
-            r -= choose(Natural::from(x), Natural::from(i + 1));
-            result[i] = Some(elems[x].take().unwrap());
+            r -= choose(&lower, &k);
+            elems.push(self.set().enumeration_to_element(&lower)?);
+            upper = lower;
         }
-
-        Some(FiniteSubsetByOrd {
-            elems: result.into_iter().map(|x| x.unwrap()).collect(),
-        })
+        elems.reverse();
+        Some(FiniteSubsetByOrd { elems })
     }
 }
 
