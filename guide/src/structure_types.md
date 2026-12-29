@@ -5,7 +5,7 @@
 In mathematics there are many instances of sets with some additional structure, for example:
  - The set of integers with its ordered ring structure.
  - The set of rational numbers with its ordered field structure.
- - For each natural number \\(n \in \mathbb{N}\\), the finite set of integers modulo \\(n\\) with its ring structure.
+ - For each positive natural number \\(n \in \mathbb{N}\\), the finite set of integers modulo \\(n\\) with its ring structure.
  - The set of all algebraic numbers in \\(\mathbb{C}\\) with its field structure.
  - The set of all ideals in a ring with the operations of ideal addition, ideal intersection, and ideal multiplication. Depending on the ring, ideals may be uniquely factorable as a product of prime ideals.
 
@@ -47,6 +47,20 @@ impl SetSignature for IntegersModuloN {
 impl EqSignature for IntegersModuloN {
     fn equal(self: &Arc<Self>, a: &Integer, b: &Integer) -> bool {
         a == b
+    }
+}
+
+impl CountableSetSignature for IntegersModuloN {
+    fn generate_all_elements(self: Arc<Self>) -> impl Iterator<Item = Integer> {
+        Natural::structure().generate_all_elements()
+            .take_while(move |x| x < &self.n)
+            .map(Integer::from)
+    }
+}
+
+impl FiniteSetSignature for IntegersModuloN {
+    fn size(self: &Arc<Self>) -> Natural {
+        self.n.clone()
     }
 }
 
@@ -117,4 +131,9 @@ assert!(mod_6.equal(
     &mod_6.nat_pow(&2.into(), &1000000000000u64.into()),
     &4.into()
 ));
+
+assert_eq!(
+    mod_6.list_all_elements(),
+    (0..6).map(Integer::from).collect::<Vec<_>>()
+);
 ```
