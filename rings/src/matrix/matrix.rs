@@ -280,10 +280,12 @@ impl<Set: Clone> Matrix<Set> {
     ///
     /// This function panics if `cols` does not match the number of columns of every matrix in `mats`.
     pub fn join_rows<MatT: Borrow<Matrix<Set>>>(cols: usize, mats: Vec<MatT>) -> Matrix<Set> {
-        let mut rows = 0;
+        let mut rows = 0usize;
         for mat in &mats {
             assert_eq!(cols, mat.borrow().cols());
-            rows += mat.borrow().rows();
+            rows = rows
+                .checked_add(mat.borrow().rows())
+                .expect("matrix row count overflow");
         }
         Matrix::construct(rows, cols, |r, c| {
             //todo use a less cursed method
@@ -481,8 +483,14 @@ impl<RS: RingSignature> MatrixStructure<RS> {
             #[allow(clippy::redundant_closure_for_method_calls)]
             let last = self.join_diag(last.iter().map(|m| m.borrow()).collect());
             Matrix::construct(
-                first.rows() + last.rows(),
-                first.cols() + last.cols(),
+                first
+                    .rows()
+                    .checked_add(last.rows())
+                    .expect("matrix rows overflow"),
+                first
+                    .cols()
+                    .checked_add(last.cols())
+                    .expect("matrix cols overflow"),
                 |r, c| {
                     if r < first.rows() && c < first.cols() {
                         first.at(r, c).unwrap().clone()
