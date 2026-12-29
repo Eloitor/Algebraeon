@@ -198,31 +198,7 @@ macro_rules! impl_try_into_signed {
                 type Error = ();
 
                 fn try_into(self) -> Result<$t, Self::Error> {
-                    if self > &Integer::from(<$t>::MAX) {
-                        Err(())
-                    } else if self < &Integer::from(<$t>::MIN) {
-                        Err(())
-                    } else {
-                        let limbs = self.to_malachite_ref().to_twos_complement_limbs_asc();
-                        match limbs.len() {
-                            0 => {
-                                Ok(0)
-                            }
-                            1 => {
-                                Ok(limbs[0] as $t)
-                            }
-                            2 | 3 => {
-                                if limbs.len() == 3 {
-                                    debug_assert!(limbs[2] == 0); // malachite sometimes adds a 0 on the end for some reason
-                                }
-                                let low = limbs[0] as u128;
-                                let high = limbs[1] as u128;
-                                let value = (high << 64) | low;
-                                Ok(value as $t)
-                            }
-                            _ => {unreachable!()}
-                        }
-                    }
+                    <$t>::try_from(self.to_malachite_ref()).map_err(|_| ())
                 }
             }
         )*
