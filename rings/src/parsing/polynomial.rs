@@ -681,6 +681,19 @@ pub fn parse_integer_polynomial(
     polynomial_str: &str,
     var: &str,
 ) -> Result<Polynomial<Integer>, String> {
+    // A slash can only occur in a rational literal. Keep such coefficients
+    // exact through products and sums, then check the resulting polynomial.
+    if polynomial_str.contains('/') {
+        let rational = parse_rational_polynomial(polynomial_str, var)?;
+        let coeffs = rational
+            .coeffs()
+            .map(|c| {
+                Integer::try_from(c)
+                    .map_err(|_| "Non-integer coefficient in integer polynomial".to_string())
+            })
+            .collect::<Result<Vec<_>, _>>()?;
+        return Ok(Polynomial::from_coeffs(coeffs));
+    }
     Expr::build_univariate_integer_polynomial(&parse_expression(polynomial_str, false)?, var)
 }
 
