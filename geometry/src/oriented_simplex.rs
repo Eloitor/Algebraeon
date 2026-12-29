@@ -29,8 +29,12 @@ impl<FS: OrderedRingSignature + FieldSignature> OrientedSimplex<FS> {
         points: Vec<Vector<FS>>,
         ref_point: &Vector<FS>,
     ) -> Result<Self, &'static str> {
-        assert_eq!(ref_point.ambient_space(), ambient_space);
-        if points.len() != ambient_space.linear_dimension().unwrap() {
+        if ref_point.ambient_space() != ambient_space
+            || points.iter().any(|pt| pt.ambient_space() != ambient_space)
+        {
+            return Err("Orientation data must belong to the ambient space");
+        }
+        if Some(points.len()) != ambient_space.linear_dimension() {
             return Err("Oriented simplex must have dimension one less than the ambient space");
         }
         let n = points.len();
