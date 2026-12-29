@@ -27,6 +27,8 @@ pub struct SquarefreePolyRealRoots {
     //        (      r    )      |  ( r     )   |   |   (        r   )
     //note: it is allowed that some r might actually be rational but not known to be
     intervals: Vec<SquarefreePolyRealRootInterval>,
+    // Roots outside the search interval may be absent from this list.
+    search_bounds: Option<(Rational, Rational)>,
 }
 
 impl SquarefreePolyRealRoots {
@@ -148,7 +150,9 @@ impl SquarefreePolyRealRoots {
 
         let wide_a = {
             if idx == 0 {
-                LowerBound::Inf
+                self.search_bounds
+                    .as_ref()
+                    .map_or(LowerBound::Inf, |(a, _)| LowerBound::Finite(a.clone()))
             } else {
                 LowerBound::Finite({
                     match &self.intervals[idx - 1] {
@@ -160,7 +164,9 @@ impl SquarefreePolyRealRoots {
         };
         let wide_b = {
             if idx == self.intervals.len() - 1 {
-                UpperBound::Inf
+                self.search_bounds
+                    .as_ref()
+                    .map_or(UpperBound::Inf, |(_, b)| UpperBound::Finite(b.clone()))
             } else {
                 UpperBound::Finite({
                     match &self.intervals[idx + 1] {
@@ -413,7 +419,7 @@ impl SquarefreePolyRealRoots {
                         idx1 += 1;
                         continue;
                     }
-                    std::cmp::Ordering::Equal => panic!(),
+                    std::cmp::Ordering::Equal => return Err(()),
                     std::cmp::Ordering::Greater => {
                         all_roots.push((Interleave::Second, idx2));
                         idx2 += 1;
@@ -683,6 +689,7 @@ impl Polynomial<Integer> {
             //constant polynomial has no roots
             SquarefreePolyRealRoots {
                 poly_sqfr: self,
+                search_bounds: None,
                 intervals: vec![],
             }
         } else if d == 1 {
@@ -711,11 +718,13 @@ impl Polynomial<Integer> {
             } {
                 SquarefreePolyRealRoots {
                     poly_sqfr: self,
+                    search_bounds: None,
                     intervals: vec![SquarefreePolyRealRootInterval::Rational(root)],
                 }
             } else {
                 SquarefreePolyRealRoots {
                     poly_sqfr: self,
+                    search_bounds: None,
                     intervals: vec![],
                 }
             }
@@ -853,6 +862,7 @@ impl Polynomial<Integer> {
 
             let roots = SquarefreePolyRealRoots {
                 poly_sqfr: self,
+                search_bounds: Some((a.clone(), b.clone())),
                 intervals,
             };
             #[cfg(debug_assertions)]
