@@ -558,8 +558,9 @@ impl PolynomialStructure<AlgebraicNumberFieldPolynomialQuotientStructure> {
             //     println!("pi = {}", pi);
             // }
 
+            // The minimal polynomials in p_factors are all monic.
             self.factorizations().new_unit_and_powers_unchecked(
-                self.one(),
+                Polynomial::constant(self.leading_coeff(p).unwrap().clone()),
                 p_factors.into_iter().map(|pi| (pi, Natural::ONE)).collect(),
             )
         }
