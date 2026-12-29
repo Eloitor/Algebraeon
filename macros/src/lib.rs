@@ -427,7 +427,6 @@ fn is_arc_self(arg: &FnArg) -> bool {
 }
 
 // check for `&self`
-#[allow(unused)]
 fn is_ref_self(arg: &FnArg) -> bool {
     match arg {
         FnArg::Receiver(receiver) => receiver.reference.is_some() && receiver.mutability.is_none(),
@@ -474,6 +473,7 @@ fn expand_meta_trait(trait_item: &ItemTrait) -> proc_macro2::TokenStream {
             }
 
             enum ReceiverType {
+                RefSelf,
                 RefArcSelf,
                 ArcSelf,
             }
@@ -481,7 +481,9 @@ fn expand_meta_trait(trait_item: &ItemTrait) -> proc_macro2::TokenStream {
             let meta_sig = sig.clone();
 
             let receiver_type = if let Some(first_arg) = meta_sig.inputs.first() {
-                if is_ref_arc_self(first_arg) {
+                if is_ref_self(first_arg) {
+                    Some(ReceiverType::RefSelf)
+                } else if is_ref_arc_self(first_arg) {
                     Some(ReceiverType::RefArcSelf)
                 } else if is_arc_self(first_arg) {
                     Some(ReceiverType::ArcSelf)
@@ -627,6 +629,14 @@ fn expand_meta_trait(trait_item: &ItemTrait) -> proc_macro2::TokenStream {
                     let trait_ident = trait_item.ident.clone();
 
                     match receiver_type {
+                        ReceiverType::RefSelf => {
+                            meta_methods.push(quote! {
+                                #(#attrs)*
+                                #meta_sig_without_self {
+                                    #trait_ident::#ident(Self::structure().as_ref(), #(#meta_args),*)
+                                }
+                            });
+                        }
                         ReceiverType::RefArcSelf => {
                             meta_methods.push(quote! {
                                 #(#attrs)*
