@@ -663,6 +663,22 @@ fn expand_meta_trait(trait_item: &ItemTrait) -> proc_macro2::TokenStream {
         quote!()
     };
 
+    // Impl parameters cannot have defaults, and lifetimes must come
+    // before types. Append a fresh parameter for the element type.
+    let mut impl_generics = trait_item.generics.clone();
+    let mut element = Ident::new("__Element", Span::call_site());
+    while impl_generics.params.iter().any(|p| match p {
+        GenericParam::Type(t) => t.ident == element,
+        GenericParam::Const(c) => c.ident == element,
+        GenericParam::Lifetime(_) => false,
+    }) {
+        element = Ident::new(&format!("{element}_"), Span::call_site());
+    }
+    impl_generics
+        .params
+        .push(syn::parse_quote!(#element: MetaType));
+    let (impl_params, _, _) = impl_generics.split_for_impl();
+
     let q = quote! {
         pub trait #meta_trait_ident<#generic_params>: MetaType
         where
@@ -672,9 +688,9 @@ fn expand_meta_trait(trait_item: &ItemTrait) -> proc_macro2::TokenStream {
             #(#meta_methods)*
         }
 
-        impl<T : MetaType, #generic_params> #meta_trait_ident<#generic_arguments> for T
+        impl #impl_params #meta_trait_ident<#generic_arguments> for #element
         where
-            T::Signature: #sig_trait_ident<#generic_arguments>,
+            #element::Signature: #sig_trait_ident<#generic_arguments>,
             #where_clauses
         {
         }
