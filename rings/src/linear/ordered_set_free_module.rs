@@ -203,7 +203,7 @@ impl<Set: OrdSignature, Ring: SemiRingSignature + EqSignature> SemiModuleSignatu
 
     fn scalar_mul(self: &Arc<Self>, v: &Self::Elem, b: &Ring::Elem) -> Self::Elem {
         v.iter()
-            .map(|(x, a)| (x.clone(), self.ring().mul(a, b)))
+            .map(|(x, a)| (x.clone(), self.ring().mul(b, a)))
             .filter(|(_, a)| !self.ring().is_zero(a))
             .collect()
     }
