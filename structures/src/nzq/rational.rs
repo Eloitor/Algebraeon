@@ -675,25 +675,24 @@ impl Rational {
         }
     }
 
-    #[allow(clippy::missing_panics_doc)]
+    /// Round to the nearest thousandth, with halfway cases rounded away from zero.
     pub fn decimal_string_approx(&self) -> String {
-        if self == &Rational::ZERO {
+        let scaled = (self.abs() * Rational::from(1000) + Rational::ONE_HALF).floor();
+        if scaled == Integer::ZERO {
             return "0".into();
         }
-        let neg = self < &Rational::ZERO;
-        let (mant, exp, _): (f64, _, _) = self
-            .to_malachite_ref()
-            .sci_mantissa_and_exponent_round_ref(
-                malachite::base::rounding_modes::RoundingMode::Nearest,
-            )
-            .unwrap();
-        #[allow(clippy::unnecessary_cast, clippy::cast_precision_loss)]
-        let mut b = (2.0 as f64).powf(exp as f64) * mant;
-        if neg {
-            b = -b;
+        let mut digits = format!("{scaled}");
+        while digits.len() < 4 {
+            digits.insert(0, '0');
         }
-        b = (1000.0 * b).round() / 1000.0;
-        b.to_string()
+        digits.insert(digits.len() - 3, '.');
+        if self < &Rational::ZERO {
+            digits.insert(0, '-');
+        }
+        digits
+            .trim_end_matches('0')
+            .trim_end_matches('.')
+            .to_owned()
     }
 }
 
