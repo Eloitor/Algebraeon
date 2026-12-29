@@ -259,21 +259,17 @@ where
 
                     let mut jordan_block_bases = vec![];
                     for k in (0..m).rev() {
-                        //extend the basis by stuff in ker(S^{k+1}) but not in ker(S^k) and their images under S, and which are not already accounted for
-                        let ker_ext = module.submodules().span(
-                            module
-                                .submodules()
-                                .extension_basis(&mat_s_pow_kers[k], &mat_s_pow_kers[k + 1])
-                                .iter()
-                                .collect(),
+                        // Work in ker(S^(k+1)) modulo both ker(S^k) and the
+                        // vectors already supplied by longer chains. A complement
+                        // of ker(S^k) alone can duplicate a chain modulo ker(S^k).
+                        let submodules = module.submodules();
+                        let kernel = &mat_s_pow_kers[k + 1];
+                        let covered = submodules.add(
+                            mat_s_pow_kers[k].clone(),
+                            submodules.intersect(accounted.clone(), kernel.clone()),
                         );
-
-                        let unaccounted_ker_ext_basis = module.submodules().extension_basis(
-                            &module
-                                .submodules()
-                                .intersect(accounted.clone(), ker_ext.clone()),
-                            &ker_ext,
-                        );
+                        let unaccounted_ker_ext_basis =
+                            submodules.extension_basis(&covered, kernel);
 
                         for ukeb in unaccounted_ker_ext_basis {
                             //one new jordan block for each ukeb
