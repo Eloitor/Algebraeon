@@ -789,105 +789,38 @@ where
     ) -> Vec<Integer> {
         debug_assert!(self.contains_element(ideal, g));
         debug_assert!(!self.order().is_zero(g));
-        // prod_i p^{e_i}
-        let ideal_factored = self.factor(ideal);
-        // prod_i p^{f_i} * prod_j q^{g_j}
-        let g_factored = self.factor(&self.principal_ideal(g));
-        // want b not in any q and in all p^{e_i} and not in any p^{e_i+1}
+        if self.is_unit(ideal) {
+            return self.order().one();
+        }
 
-        // this is all b not in any q and in all p^{e_i}
-        let b_set = self
-            .ring()
-            .free_integer_submodule_restructure()
-            .affine_subsets()
-            .intersect_list(
-                ideal_factored
-                    .powers()
-                    .unwrap()
-                    .iter()
-                    .map(|(p, k)| match self.nat_pow(p, k) {
-                        OrderIdeal::Zero => unreachable!(),
-                        OrderIdeal::NonZero(pk_integer_submodule) => {
-                            FinitelyFreeSubmoduleAffineSubset::NonEmpty(
-                                self.order()
-                                    .free_integer_submodule_restructure()
-                                    .cosets()
-                                    .from_submodule(pk_integer_submodule),
-                            )
-                        }
-                    })
-                    .chain(
-                        g_factored
-                            .into_distinct_irreducibles()
-                            .unwrap()
-                            .into_iter()
-                            .filter(|prime_ideal| {
-                                !ideal_factored
-                                    .distinct_irreducibles()
-                                    .unwrap()
-                                    .into_iter()
-                                    .any(|p| self.equal(p, prime_ideal))
-                            })
-                            .map(|q| match q {
-                                OrderIdeal::Zero => unreachable!(),
-                                OrderIdeal::NonZero(q_integer_submodule) => {
-                                    FinitelyFreeSubmoduleAffineSubset::NonEmpty(
-                                        self.order()
-                                            .free_integer_submodule_restructure()
-                                            .cosets()
-                                            .from_offset_and_submodule(
-                                                &self.order().one(),
-                                                q_integer_submodule.clone(),
-                                            ),
-                                    )
-                                }
-                            }),
-                    )
-                    .collect(),
-            );
-
-        // need to filter out the b in some p^{e_i+1}
-        let rm_b_set = self
-            .ring()
-            .free_integer_submodule_restructure()
-            .affine_subsets()
-            .intersect_list(
-                ideal_factored
-                    .into_powers()
-                    .unwrap()
-                    .into_iter()
-                    .map(|(p, k)| match self.nat_pow(&p, &(k + Natural::ONE)) {
-                        OrderIdeal::Zero => unreachable!(),
-                        OrderIdeal::NonZero(pk_integer_submodule) => {
-                            FinitelyFreeSubmoduleAffineSubset::NonEmpty(
-                                self.order()
-                                    .free_integer_submodule_restructure()
-                                    .cosets()
-                                    .from_submodule(pk_integer_submodule),
-                            )
-                        }
-                    })
-                    .collect(),
-            );
-
-        // if all basis elements of b_set were contained in rm_b_set then we'd have b_set contained in rm_b_set
-        // but this is not the case (unless all e_i=0 i.e. the ideal is the unit ideal), so some basis of b_set is not in rm_b_set
-        self.order()
-            .free_integer_submodule_restructure()
-            .affine_subsets()
-            .affine_basis(&b_set)
+        // For each prime P dividing (g), require b to have exactly the
+        // valuation of I at P. Pick a nonzero class of I / PI. These
+        // conditions are compatible by the Chinese remainder theorem on I.
+        let module = self.order().free_integer_submodule_restructure();
+        let basis = ideal.basis().unwrap();
+        let conditions: Vec<_> = self
+            .factor(&self.principal_ideal(g))
+            .into_distinct_irreducibles()
+            .unwrap()
             .into_iter()
-            .find(|b| {
-                !self
-                    .ring()
-                    .free_integer_submodule_restructure()
-                    .affine_subsets()
-                    .contains_element(&rm_b_set, b)
+            .map(|prime| {
+                let pi = self.mul(&prime, ideal);
+                let b = basis
+                    .iter()
+                    .find(|b| !self.contains_element(&pi, b))
+                    .unwrap();
+                let OrderIdeal::NonZero(submodule) = pi else {
+                    unreachable!()
+                };
+                FinitelyFreeSubmoduleAffineSubset::NonEmpty(
+                    module.cosets().from_offset_and_submodule(b, submodule),
+                )
             })
-            .unwrap_or_else(|| {
-                debug_assert!(self.ring().ideals().is_unit(ideal));
-                g.clone()
-            })
+            .collect();
+        match module.affine_subsets().intersect_list(conditions) {
+            FinitelyFreeSubmoduleAffineSubset::NonEmpty(coset) => coset.offset().clone(),
+            FinitelyFreeSubmoduleAffineSubset::Empty => unreachable!(),
+        }
     }
 
     /// return two elements which generate the ideal
