@@ -342,7 +342,10 @@ impl<RS: SetSignature> Signature for MatrixStructure<RS> {}
 impl<RS: SetSignature> SetSignature for MatrixStructure<RS> {
     type Elem = Matrix<RS::Elem>;
 
-    fn validate_element(self: &Arc<Self>, _x: &Self::Elem) -> Result<(), String> {
+    fn validate_element(self: &Arc<Self>, x: &Self::Elem) -> Result<(), String> {
+        for entry in &x.elems {
+            self.set.validate_element(entry)?;
+        }
         Ok(())
     }
 }
