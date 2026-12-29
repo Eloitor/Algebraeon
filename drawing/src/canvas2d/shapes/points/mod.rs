@@ -68,12 +68,12 @@ const INDICES: &[u16] = &[
 pub struct Instance {
     pub pos: [f32; 2],
     pub radius: f32,
-    pub colour: [f32; 3],
+    pub colour: [f32; 4],
 }
 
 impl Instance {
     const ATTRIBS: [wgpu::VertexAttribute; 3] =
-        wgpu::vertex_attr_array![1 => Float32x2, 2 => Float32, 3 => Float32x3];
+        wgpu::vertex_attr_array![1 => Float32x2, 2 => Float32, 3 => Float32x4];
 
     fn desc() -> wgpu::VertexBufferLayout<'static> {
         wgpu::VertexBufferLayout {
@@ -196,7 +196,7 @@ impl Canvas2DItem for PointsCanvas2DItem {
                         entry_point: Some("fs_main"),
                         targets: &[Some(wgpu::ColorTargetState {
                             format: wgpu_state.config.format,
-                            blend: Some(wgpu::BlendState::REPLACE),
+                            blend: Some(wgpu::BlendState::ALPHA_BLENDING),
                             write_mask: wgpu::ColorWrites::ALL,
                         })],
                         compilation_options: wgpu::PipelineCompilationOptions::default(),

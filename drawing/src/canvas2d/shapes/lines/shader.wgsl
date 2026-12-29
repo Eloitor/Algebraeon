@@ -11,12 +11,12 @@ struct InstanceInput {
     @location(4) pos2: vec2<f32>,
     @location(5) pos2_screen_offset: vec2<f32>,
     @location(6) radius: f32,
-    @location(7) colour: vec3<f32>,
+    @location(7) colour: vec4<f32>,
 };
 
 struct VertexOutput {
     @builtin(position) clip_position: vec4<f32>,
-    @location(0) colour: vec3<f32>,
+    @location(0) colour: vec4<f32>,
 };
 
 struct CameraUniform {
@@ -65,7 +65,7 @@ fn vs_main(
 // Fragment shader
 @fragment
 fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
-    return vec4<f32>(in.colour, 1.0);
+    return in.colour;
 }
 
  

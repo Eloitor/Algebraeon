@@ -13,6 +13,13 @@ struct State {
     thickness: f32,
 }
 
+impl State {
+    fn rgba(&self) -> [f32; 4] {
+        let [r, g, b] = self.colour.rgb;
+        [r, g, b, self.colour_alpha]
+    }
+}
+
 pub enum Shape {
     /// Set the colour
     SetColour(Colour),
@@ -53,8 +60,15 @@ pub enum Shape {
     },
 }
 
-impl Canvas2D {
-    pub fn plot_shapes(&mut self, shapes: impl IntoIterator<Item = Shape>) {
+struct Batches {
+    points: Vec<points::Instance>,
+    lines: Vec<lines::Instance>,
+    rectangles: Vec<rectangles::Instance>,
+    triangles: Vec<triangles::Instance>,
+}
+
+impl Batches {
+    fn collect(shapes: impl IntoIterator<Item = Shape>) -> Self {
         let mut points = vec![];
         let mut lines = vec![];
         let mut rectangles = vec![];
@@ -85,7 +99,7 @@ impl Canvas2D {
                 Shape::Point { x, y } => points.push(points::Instance {
                     pos: [x, y],
                     radius: state.thickness,
-                    colour: state.colour.rgb,
+                    colour: state.rgba(),
                 }),
                 Shape::Line { x1, y1, x2, y2 } => lines.push(lines::Instance {
                     pos1: [x1, y1],
@@ -93,7 +107,7 @@ impl Canvas2D {
                     pos2: [x2, y2],
                     pos2_screen_offset: [0.0, 0.0],
                     radius: state.thickness,
-                    colour: state.colour.rgb,
+                    colour: state.rgba(),
                 }),
                 Shape::LineRaw {
                     x1,
@@ -110,7 +124,7 @@ impl Canvas2D {
                     pos2: [x2, y2],
                     pos2_screen_offset: [state.thickness * x2s, state.thickness * y2s],
                     radius: state.thickness,
-                    colour: state.colour.rgb,
+                    colour: state.rgba(),
                 }),
                 Shape::Box {
                     mut a,
@@ -130,7 +144,7 @@ impl Canvas2D {
                         c,
                         d,
                         thickness: state.thickness,
-                        colour: state.colour.rgb,
+                        colour: state.rgba(),
                     });
                 }
                 Shape::Triangle {
@@ -145,12 +159,7 @@ impl Canvas2D {
                         pos1: [x1, y1],
                         pos2: [x2, y2],
                         pos3: [x3, y3],
-                        colour: [
-                            state.colour.rgb[0],
-                            state.colour.rgb[1],
-                            state.colour.rgb[2],
-                            state.colour_alpha,
-                        ],
+                        colour: state.rgba(),
                     });
                 }
             }
@@ -158,6 +167,23 @@ impl Canvas2D {
 
         assert!(state_stack.is_empty());
 
+        Self {
+            points,
+            lines,
+            rectangles,
+            triangles,
+        }
+    }
+}
+
+impl Canvas2D {
+    pub fn plot_shapes(&mut self, shapes: impl IntoIterator<Item = Shape>) {
+        let Batches {
+            points,
+            lines,
+            rectangles,
+            triangles,
+        } = Batches::collect(shapes);
         if !triangles.is_empty() {
             self.add_item(triangles::TrianglesCanvas2DItem { triangles });
         }
@@ -239,4 +265,41 @@ where
         }))
         .chain([Shape::Pop])
         .collect::<Vec<_>>()
+}
+
+#[test]
+fn all_strokes_and_points_respect_alpha_and_the_state_stack() {
+    let data = Batches::collect([
+        Shape::SetAlpha(0.25),
+        Shape::Point { x: 0., y: 0. },
+        Shape::Push,
+        Shape::SetAlpha(0.),
+        Shape::Line {
+            x1: 0.,
+            y1: 0.,
+            x2: 1.,
+            y2: 1.,
+        },
+        Shape::Pop,
+        Shape::Box {
+            a: 0.,
+            b: 1.,
+            c: 0.,
+            d: 1.,
+        },
+        Shape::LineRaw {
+            x1: 0.,
+            x1s: 0.,
+            y1: 0.,
+            y1s: 0.,
+            x2: 1.,
+            x2s: 0.,
+            y2: 1.,
+            y2s: 0.,
+        },
+    ]);
+    assert_eq!(data.points[0].colour[3], 0.25);
+    assert_eq!(data.lines[0].colour[3], 0.);
+    assert_eq!(data.lines[1].colour[3], 0.25);
+    assert_eq!(data.rectangles[0].colour[3], 0.25);
 }
