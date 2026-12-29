@@ -184,26 +184,30 @@ impl PolynomialStructure<AlgebraicNumberFieldPolynomialQuotientStructure> {
         let mut k: usize = 0;
         let mut t;
         loop {
+            let shifted = self.compose(
+                p,
+                &Polynomial::from_coeffs(vec![
+                    anf.mul(&anf.from_int(-Integer::from(k)), &theta),
+                    anf.one(),
+                ]),
+            );
             #[cfg(debug_assertions)]
-            let t_dbg = {
-                // q(x) = p(x - kθ)
-                let q = anf.polynomials().compose(
-                    p,
-                    &Polynomial::from_coeffs(vec![
-                        anf.mul(&anf.from_int(-Integer::from(k)), &theta),
-                        anf.one(),
-                    ]),
-                );
-                self.polynomial_norm_by_symmetric_polynomials(&q)
-            };
+            let t_dbg = self.polynomial_norm_by_symmetric_polynomials(&shifted);
             t = {
-                // q(x, y) = p(x - ky) in Q[y][x]
-                let q = Rational::structure().polynomials().polynomials().compose(
-                    p,
-                    &Polynomial::from_coeffs(vec![
-                        Polynomial::from_coeffs(vec![Rational::ZERO, Rational::ONE]),
-                        Polynomial::from_coeffs(vec![-Rational::from(k)]),
-                    ]),
+                // Transpose Q[y][x] to Q[x][y] before eliminating y = theta.
+                // Keep the degree in y below that of the defining equation.
+                let coeffs = self
+                    .coeffs(&shifted)
+                    .map(|c| anf.reduce(c))
+                    .collect::<Vec<_>>();
+                let q = Polynomial::from_coeffs(
+                    (0..anf.degree())
+                        .map(|i| {
+                            Polynomial::from_coeffs(
+                                coeffs.iter().map(|c| c.coeff(i).into_owned()).collect(),
+                            )
+                        })
+                        .collect(),
                 );
                 // N(q(x)) = res_y(min_poly(theta)_y, q(x, y))
                 Rational::structure().polynomials().polynomials().resultant(
