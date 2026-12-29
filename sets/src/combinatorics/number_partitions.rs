@@ -127,8 +127,22 @@ pub fn num_partitions_sized_zero_predicated<P: Fn(usize) -> bool + Copy>(
     x: usize,
     predicate: P,
 ) -> impl Iterator<Item = Vec<usize>> {
-    NumPartitionIterator::new(n + x, x, move |k| predicate(k - 1))
-        .map(|part| part.into_iter().map(|k| k - 1).collect::<Vec<usize>>())
+    // Group partitions by the length of their positive suffix. Shorter
+    // suffixes come first because they have more leading zeros.
+    let first_len = if x == 0 || predicate(0) { 0 } else { x };
+    (first_len..=x.min(n)).flat_map(move |len| {
+        // Handle a singleton directly, including n == usize::MAX.
+        let parts = if len == 1 {
+            itertools::Either::Left(predicate(n).then(|| vec![n]).into_iter())
+        } else {
+            itertools::Either::Right(NumPartitionIterator::new(n, len, predicate))
+        };
+        parts.map(move |part| {
+            let mut padded = vec![0; x - len];
+            padded.extend(part);
+            padded
+        })
+    })
 }
 
 /// Returns all partitions of n such that each part in the partition satisfies the predicate.
