@@ -34,15 +34,27 @@ Product: Box<Expr> = {
 };
 
 Power: Box<Expr> = {
-    <l:Atom> "^" <r:Atom> => Box::new(Expr::Power(Power { base: l, exponent: r })),
+    <l:Atom> "^" <r:Exponent> => Box::new(Expr::Power(Power { base: l, exponent: r })),
     Atom,
 };
 
 // Like `Power`, but never starting with a number or a unary minus, so that "2-x" is
 // unambiguously a subtraction and "2 3" is not a product.
 VarPower: Box<Expr> = {
-    <l:VarAtom> "^" <r:Atom> => Box::new(Expr::Power(Power { base: l, exponent: r })),
+    <l:VarAtom> "^" <r:Exponent> => Box::new(Expr::Power(Power { base: l, exponent: r })),
     VarAtom,
+};
+
+// Parentheses around a literal do not change the exponent. Preserve
+// grouping on the base, where it affects expansion and precedence.
+Exponent: Box<Expr> = {
+    <e:Atom> => {
+        let mut exponent = e;
+        while let Expr::Grouped(inner) = *exponent {
+            exponent = inner;
+        }
+        exponent
+    },
 };
 
 VarAtom: Box<Expr> = {
