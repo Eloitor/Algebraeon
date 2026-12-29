@@ -193,10 +193,6 @@ pub fn derive_newtype(input: TokenStream) -> TokenStream {
             }
 
             impl FiniteSetSignature for #newtype_name {
-                fn list_all_elements(self: &std::sync::Arc<Self>) -> Vec<Self::Elem> {
-                    self.list_all_elements_ordered()
-                }
-
                 fn size(self: &std::sync::Arc<Self>) -> Natural {
                     Natural::from(<#name as cantor::Finite>::COUNT)
                 }
