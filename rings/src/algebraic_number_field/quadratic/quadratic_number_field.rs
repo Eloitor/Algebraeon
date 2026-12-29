@@ -384,7 +384,13 @@ impl<D: BorrowedElem<Integer>> AlgebraicNumberFieldSignature for QuadraticNumber
     }
 
     fn integral_basis(self: &Arc<Self>) -> Vec<Self::Elem> {
-        todo!()
+        let mut omega = self.generator();
+        if self.d() % Integer::from(4) == Integer::ONE {
+            let half = Rational::ONE / Rational::TWO;
+            omega.rational_part = half.clone();
+            omega.algebraic_part = half;
+        }
+        vec![self.one(), omega]
     }
 
     fn is_algebraic_integer(self: &Arc<Self>, a: &Self::Elem) -> bool {

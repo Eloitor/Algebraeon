@@ -260,6 +260,6 @@ impl<D: BorrowedElem<Integer>> AlgebraicIntegerRingSignature<QuadraticNumberFiel
     }
 
     fn integral_basis(self: &Arc<Self>) -> Vec<Self::Elem> {
-        todo!()
+        self.qanf.integral_basis()
     }
 }
