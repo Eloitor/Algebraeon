@@ -15,7 +15,7 @@ impl LexicographicSubsetsWithRemovals {
             n,
             all_items_idx: (0..n).map(Some).collect(),
             remaining_items: (0..n).collect(),
-            subset: (0..k).collect(),
+            subset: if k > n { vec![] } else { (0..k).collect() },
             finished: k > n,
         }
     }
@@ -114,7 +114,7 @@ impl ColexicographicSubsets {
     pub fn new(n: usize, k: usize) -> Self {
         Self {
             n,
-            subset: (0..k).collect(),
+            subset: if k > n { vec![] } else { (0..k).collect() },
             finished: k > n,
         }
     }
