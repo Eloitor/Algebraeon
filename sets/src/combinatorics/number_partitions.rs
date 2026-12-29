@@ -224,23 +224,12 @@ pub fn num_partitions_part_pool(
 
     num_partitions_predicated(n, move |k| allowed_sizes_set.contains(&k)).flat_map(
         move |partition| {
-            let mut counts: BTreeMap<usize, usize> =
-                allowed_sizes.keys().map(|x| (*x, 0)).collect();
-            for p in partition {
-                *counts.get_mut(&p).unwrap() += 1;
-            }
-            counts
+            // The partition is already sorted by size. Choose one pool
+            // index per occurrence, with the last position varying fastest.
+            partition
                 .into_iter()
-                .map(|(size, count)| {
-                    (0..count)
-                        .map(|_| allowed_sizes.get(&size).unwrap().iter().copied())
-                        .multi_cartesian_product()
-                        .collect::<Vec<_>>()
-                })
+                .map(|size| allowed_sizes[&size].clone())
                 .multi_cartesian_product()
-                .map(|z| z.into_iter().flatten().collect::<Vec<_>>())
-                // .flatten()
-                .collect::<Vec<_>>()
         },
     )
 }
