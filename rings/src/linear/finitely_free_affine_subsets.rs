@@ -96,8 +96,10 @@ impl<
 {
     type Elem = FinitelyFreeSubmoduleAffineSubset<Ring::Elem>;
 
-    fn validate_element(self: &Arc<Self>, _x: &Self::Elem) -> Result<(), String> {
-        //TODO: better checks
+    fn validate_element(self: &Arc<Self>, x: &Self::Elem) -> Result<(), String> {
+        if let FinitelyFreeSubmoduleAffineSubset::NonEmpty(coset) = x {
+            self.module().cosets().validate_element(coset)?;
+        }
         Ok(())
     }
 }

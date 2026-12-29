@@ -81,8 +81,14 @@ impl<
 {
     type Elem = FinitelyFreeSubmoduleCoset<Ring::Elem>;
 
-    fn validate_element(self: &Arc<Self>, _x: &Self::Elem) -> Result<(), String> {
-        //TODO: better checks here
+    fn validate_element(self: &Arc<Self>, x: &Self::Elem) -> Result<(), String> {
+        self.module().submodules().validate_element(x.submodule())?;
+        if x.offset().len() != self.module().rank() {
+            return Err("Wrong offset dimension".to_string());
+        }
+        for entry in x.offset() {
+            self.ring().validate_element(entry)?;
+        }
         Ok(())
     }
 }
