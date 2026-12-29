@@ -46,28 +46,24 @@ impl SchreierGraph {
     }
 
     fn unify(&mut self, c1: usize, c2: usize) {
-        let mut c1 = self.find_coset(c1);
-        let mut c2 = self.find_coset(c2);
-        if c1 == c2 {
-            return;
-        }
-        if c2 < c1 {
-            (c1, c2) = (c2, c1);
-        }
-        self.idents[c2] = c1;
-        for d in 0..2 * self.num_gens {
-            let n1 = self.neighbors[c1][d];
-            let n2 = self.neighbors[c2][d];
-            match n1 {
-                Neighbor::None() => {
-                    self.neighbors[c1][d] = n2;
-                }
-                Neighbor::Coset(n1c) => match n2 {
-                    Neighbor::None() => {}
-                    Neighbor::Coset(n2c) => {
-                        self.unify(n1c, n2c);
+        let mut pending = vec![(c1, c2)];
+        while let Some((a, b)) = pending.pop() {
+            let a = self.find_coset(a);
+            let b = self.find_coset(b);
+            if a == b {
+                continue;
+            }
+            let (keep, drop) = (a.min(b), a.max(b));
+            self.idents[drop] = keep;
+            // Finish transferring edges before merging any targets. A target
+            // merge may change the representative of `keep` itself.
+            for d in 0..2 * self.num_gens {
+                if let Neighbor::Coset(target) = self.neighbors[drop][d] {
+                    match self.neighbors[keep][d] {
+                        Neighbor::None() => self.neighbors[keep][d] = Neighbor::Coset(target),
+                        Neighbor::Coset(other) => pending.push((other, target)),
                     }
-                },
+                }
             }
         }
     }
