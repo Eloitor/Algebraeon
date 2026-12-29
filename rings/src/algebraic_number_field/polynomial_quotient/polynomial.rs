@@ -593,7 +593,7 @@ impl PolynomialStructure<AlgebraicNumberFieldPolynomialQuotientStructure> {
         let mut factored = self
             .factorizations()
             .new_unit_unchecked(Polynomial::constant(rat_unit));
-        for (rat_factor, _rat_pow) in rat_factors {
+        for (rat_factor, rat_pow) in rat_factors {
             let anf_unfactor = Polynomial::<Polynomial<Rational>>::from_coeffs(
                 rat_factor
                     .into_coeffs()
@@ -601,8 +601,8 @@ impl PolynomialStructure<AlgebraicNumberFieldPolynomialQuotientStructure> {
                     .map(Polynomial::constant)
                     .collect(),
             );
-            self.factorizations()
-                .mul_mut(&mut factored, &factorize(&anf_unfactor));
+            let lifted = self.factorizations().pow(&factorize(&anf_unfactor), &rat_pow);
+            self.factorizations().mul_mut(&mut factored, &lifted);
         }
         factored
     }
