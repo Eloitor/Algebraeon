@@ -949,6 +949,100 @@ impl<K: AlgebraicNumberFieldSignature> DedekindDomainExtension
         let alpha = anf.generator();
         // beta generates the algebraic number field and belongs to the ring of integers
         let beta = self.integral_scalar_multiple_r(&alpha);
+        // Dedekind-Kummer requires the powers of beta to span O/pO.
+        let matrices = crate::matrix::MatrixStructure::new(mod_p.clone());
+        let basis = roi.free_integer_submodule_restructure().basis_vecs();
+        let n = basis.len();
+        let reduce = |v: Vec<Integer>| v.iter().map(|x| mod_p.reduce(x)).collect::<Vec<_>>();
+        let mut power = roi.one();
+        let mut powers = Vec::with_capacity(n);
+        for _ in 0..n {
+            powers.push(power.clone());
+            power = reduce(roi.mul(&power, &beta));
+        }
+        if matrices.rank(Matrix::from_cols(powers)) < n {
+            // In A = O/pO, the kernel of a sufficiently high Frobenius
+            // power is the nilradical. The fixed subalgebra is a product
+            // of copies of F_p, one for each prime above p.
+            let frobenius = Matrix::from_cols(
+                basis
+                    .into_iter()
+                    .map(|mut x| {
+                        let mut y = roi.one();
+                        for bit in prime_ideal.bits() {
+                            if bit {
+                                y = reduce(roi.mul(&y, &x));
+                            }
+                            x = reduce(roi.mul(&x, &x));
+                        }
+                        y
+                    })
+                    .collect(),
+            );
+            let fixed = matrices
+                .col_kernel(Matrix::construct(n, n, |i, j| {
+                    frobenius.at(i, j).unwrap() - Integer::from(i32::from(i == j))
+                }))
+                .basis();
+            let mut high = frobenius;
+            let mut exponent = prime_ideal.clone();
+            while exponent < Natural::from(n) {
+                high = matrices.mul(&high, &high).unwrap();
+                exponent = &exponent * &exponent;
+            }
+            let p_order = roi_ideals.principal_ideal(&roi.from_int(p.clone()));
+            let radical = roi_ideals.add(
+                &p_order,
+                &roi_ideals.generated_ideal(matrices.col_kernel(high).basis()),
+            );
+            let mut primes = vec![radical];
+            let count = fixed.len();
+            for v in fixed {
+                if primes.len() == count {
+                    break;
+                }
+                // Refine each block by the residue of v. Its possible
+                // values are the roots of its minimal polynomial mod p.
+                let values = poly_mod_p
+                    .factor(&self.min_poly_r_over_z(&v))
+                    .into_distinct_irreducibles()
+                    .unwrap();
+                let mut next = vec![];
+                for g in values {
+                    debug_assert_eq!(poly_mod_p.degree(&g), Some(1));
+                    let value_ideal = roi_ideals.principal_ideal(
+                        &poly_roi.evaluate(&g.apply_map(|c| self.z_to_r().image(c)), &v),
+                    );
+                    for block in &primes {
+                        let part = roi_ideals.add(block, &value_ideal);
+                        if !roi_ideals.is_unit(&part) {
+                            next.push(part);
+                        }
+                    }
+                }
+                primes = next;
+            }
+            debug_assert_eq!(primes.len(), count);
+            let factors = primes
+                .into_iter()
+                .map(|q| {
+                    let degree =
+                        crate::valuation::padic_nat_valuation(&prime_ideal, roi_ideals.norm(&q))
+                            .unwrap_nat()
+                            .try_into()
+                            .unwrap();
+                    DedekindExtensionIdealFactorsAbovePrimeFactor {
+                        power: roi_ideals.largest_prime_ideal_factor_power(&q, &p_order),
+                        prime_ideal: q,
+                        residue_class_degree: degree,
+                    }
+                })
+                .collect();
+            return DedekindExtensionIdealFactorsAbovePrime::from_powers_unchecked(
+                prime_ideal,
+                factors,
+            );
+        }
         // factor the minimal polynomial of beta over the integers modulo p
         let beta_min_poly = self.min_poly_r_over_z(&beta);
         let beta_min_poly_factored = poly_mod_p.factor(&beta_min_poly);
