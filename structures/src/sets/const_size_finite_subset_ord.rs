@@ -16,7 +16,7 @@ impl<const N: usize, Elem> From<ConstSizeFiniteSubsetByOrd<N, Elem>> for FiniteS
     }
 }
 
-impl<const N: usize, Set: OrdSignature> ConstSizeFiniteSubsetByOrd<N, Set> {
+impl<const N: usize, Elem> ConstSizeFiniteSubsetByOrd<N, Elem> {
     pub fn size(&self) -> usize {
         N
     }
