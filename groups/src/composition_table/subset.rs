@@ -172,7 +172,7 @@ impl<'a> IntoIterator for Subset<'a> {
 
 impl<'a> PartialEq for Subset<'a> {
     fn eq(&self, other: &Self) -> bool {
-        self.elems == other.elems
+        std::ptr::eq(self.group, other.group) && self.elems == other.elems
     }
 }
 
