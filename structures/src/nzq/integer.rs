@@ -232,38 +232,32 @@ macro_rules! impl_try_into_signed {
 impl_try_into_unsigned!(u8, u16, u32, u64, u128, usize);
 impl_try_into_signed!(i8, i16, i32, i64, i128, isize);
 
-#[allow(clippy::from_over_into, clippy::cast_precision_loss)]
+#[allow(clippy::from_over_into)]
 impl Into<f64> for Integer {
     fn into(self) -> f64 {
-        if self < Integer::ZERO {
-            -<Self as Into<f64>>::into(-self)
-        } else {
-            let limbs = self.to_malachite().into_twos_complement_limbs_asc();
-            let mut flt = 0.0;
-            for (i, k) in limbs.into_iter().enumerate() {
-                flt += (k as f64) * (2.0_f64).powf(i as f64 * 64.0);
-            }
-            flt
-        }
+        (&self).into()
     }
 }
 #[allow(clippy::from_over_into)]
 impl Into<f64> for &Integer {
     fn into(self) -> f64 {
-        self.clone().into()
+        use malachite::base::num::conversion::traits::RoundingFrom;
+        use malachite::base::rounding_modes::RoundingMode::Nearest;
+        f64::rounding_from(self.to_malachite_ref(), Nearest).0
     }
 }
 #[allow(clippy::from_over_into)]
 impl Into<f32> for Integer {
     fn into(self) -> f32 {
-        let x: f64 = self.into();
-        x as f32
+        (&self).into()
     }
 }
 #[allow(clippy::from_over_into)]
 impl Into<f32> for &Integer {
     fn into(self) -> f32 {
-        self.clone().into()
+        use malachite::base::num::conversion::traits::RoundingFrom;
+        use malachite::base::rounding_modes::RoundingMode::Nearest;
+        f32::rounding_from(self.to_malachite_ref(), Nearest).0
     }
 }
 
