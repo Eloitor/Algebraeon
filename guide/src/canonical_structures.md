@@ -34,15 +34,19 @@ impl EqSignature for MyRationalCanonicalStructure {
 However, Algebraeon provides a derive macro `CanonicalStructure` which reduces the boilerplate above to
 
 ```rust
-use algebraeon::{macros::CanonicalStructure, rings::structure::*, structures::*};
+use algebraeon::{macros::CanonicalStructure, structures::*};
 
 #[derive(Debug, Clone, PartialEq, Eq, CanonicalStructure)]
+#[canonical_structure(eq)]
 pub struct MyRational {
     value: Rational,
 }
+
+let x = MyRational { value: Rational::ONE };
+assert!(MyRational::structure().equal(&x, &x));
 ```
 
-In any case, once we have the structure type `MyRationalCanonicalStructure` implementing `Signature + SetSignature<Set = MyRational>` we can go on to implement more structure traits like  `RingSignature` and `FieldSignature` for `MyRationalCanonicalStructure` to give the set of instances of `MyRational` the structure of a ring or a field.
+In any case, once we have the structure type `MyRationalCanonicalStructure` implementing `Signature + SetSignature<Elem = MyRational>` we can go on to implement more structure traits like  `RingSignature` and `FieldSignature` for `MyRationalCanonicalStructure` to give the set of instances of `MyRational` the structure of a ring or a field.
 
 <!-- ```
 // The CanonicalStructure derive macro defines a new type MyRationalCanonicalStructure with one value and implements `Structure`, `SetStructure` and `EqStructure` for it.
