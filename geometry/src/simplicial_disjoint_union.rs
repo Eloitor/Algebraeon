@@ -35,11 +35,12 @@ where
         ambient_space: &AffineSpace<FS>,
         simplexes: HashMap<Simplex<FS>, T>,
     ) -> Result<Self, &'static str> {
-        //todo: check simplexes are disjoint
-        Ok(Self {
+        let union = Self {
             ambient_space: ambient_space.clone(),
             simplexes,
-        })
+        };
+        union.validate()?;
+        Ok(union)
     }
 
     fn new_labelled_unchecked(
@@ -89,34 +90,28 @@ impl<FS: OrderedRingSignature + FieldSignature, T: Eq + Clone + Send + Sync>
 where
     FS::Elem: Hash,
 {
-    #[allow(unused)]
-    pub(crate) fn check(&self) {
-        for spx_a in self.simplexes.keys() {
-            for spx_b in self.simplexes.keys() {
-                let bdry_a = spx_a
-                    .sub_simplices_not_null()
-                    .into_iter()
-                    .collect::<HashSet<_>>();
-                let bdry_b = spx_b
-                    .sub_simplices_not_null()
-                    .into_iter()
-                    .collect::<HashSet<_>>();
-                if !bdry_a.contains(spx_b) && !bdry_b.contains(spx_a) {
-                    let overlap = ConvexHull::intersect(
-                        &ConvexHull::from_simplex(spx_a.clone()),
-                        &ConvexHull::from_simplex(spx_b.clone()),
-                    );
-
-                    if !(overlap.affine_span_dimension() < spx_a.n()
-                        && overlap.affine_span_dimension() < spx_b.n())
-                    {
-                        println!("spx_a = {spx_a:?}");
-                        println!("spx_b = {spx_b:?}");
-                        panic!("simplicial complex simplex overlap");
-                    }
-                }
+    fn validate(&self) -> Result<(), &'static str> {
+        if self
+            .simplexes
+            .keys()
+            .any(|s| s.ambient_space() != &self.ambient_space)
+        {
+            return Err("Simplex belongs to a different ambient space");
+        }
+        let mut remaining = self.simplexes.keys();
+        while let Some(a) = remaining.next() {
+            if remaining
+                .clone()
+                .any(|b| simplex_overlap::simplex_interior_overlap(a, b))
+            {
+                return Err("Simplex interiors overlap");
             }
         }
+        Ok(())
+    }
+
+    pub(crate) fn check(&self) {
+        self.validate().unwrap();
     }
 
     pub fn into_partial_simplicial_complex(self) -> LabelledPartialSimplicialComplex<FS, T> {
