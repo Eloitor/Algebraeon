@@ -503,7 +503,8 @@ impl PAdicAlgebraicRoot {
         self.poly = Polynomial::compose(
             &self.poly,
             &Polynomial::from_coeffs(vec![Integer::from(0), Integer::from(-1)]),
-        );
+        )
+        .fav_assoc();
         self.approx = self.approx.neg();
         self
     }
