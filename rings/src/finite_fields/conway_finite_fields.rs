@@ -214,11 +214,16 @@ pub struct ConwayFiniteFieldInclusion {
 
 impl ConwayFiniteFieldInclusion {
     pub fn new(p: usize, m: usize, n: usize) -> Result<Arc<Self>, &'static str> {
+        if m == 0 || n == 0 {
+            return Err("Field degrees must be positive");
+        }
         if n.is_multiple_of(m) {
             let degree = n / m;
 
-            let domain = ConwayFiniteFieldStructure::new(p, m).unwrap();
-            let range = ConwayFiniteFieldStructure::new(p, n).unwrap();
+            let domain = ConwayFiniteFieldStructure::new(p, m)
+                .map_err(|_| "No Conway polynomial for the domain")?;
+            let range = ConwayFiniteFieldStructure::new(p, n)
+                .map_err(|_| "No Conway polynomial for the range")?;
 
             // r = (p^n-1)/(p^m-1)
             let r = (Natural::from(p).pow(&n.into()) - Natural::ONE)
