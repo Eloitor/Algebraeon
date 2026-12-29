@@ -95,7 +95,18 @@ impl<Set: OrderedFiniteSetSignature> OrderedFiniteSetSignature
     for FixedSizeFiniteSubsetsByOrdStructure<Set>
 {
     fn list_all_elements_ordered(self: &Arc<Self>) -> Vec<Self::Elem> {
-        self.list_all_elements()
+        if self.k == 0 {
+            return vec![FiniteSubsetByOrd { elems: vec![] }];
+        }
+        if Natural::from(self.k) > self.set().size() {
+            return vec![];
+        }
+        let elems = self.set().list_all_elements_ordered();
+        subsets_colex(elems.len(), self.k)
+            .map(|indices| FiniteSubsetByOrd {
+                elems: indices.into_iter().map(|i| elems[i].clone()).collect(),
+            })
+            .collect()
     }
 
     fn element_to_enumeration(self: &Arc<Self>, elem: &Self::Elem) -> Natural {
