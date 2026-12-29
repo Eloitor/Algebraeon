@@ -103,10 +103,14 @@ macro_rules! assert_enumerated_ord_finite_set {
     ) => {{
         let size = $size as usize;
         let set = $set;
+        use $crate::{
+            EqSignature as _, FiniteSetSignature as _, OrdSignature as _,
+            OrderedFiniteSetSignature as _, SetSignature as _,
+        };
         let elements = set.list_all_elements_ordered();
 
         assert_eq!(elements.len(), size);
-        assert_eq!(set.size(), Natural::from(size));
+        assert_eq!(set.size(), $crate::Natural::from(size));
 
         // all elements are valid
         for elem in &elements {
@@ -125,12 +129,21 @@ macro_rules! assert_enumerated_ord_finite_set {
 
         // enumeration is correct
         for (i, s) in elements.iter().enumerate() {
-            assert_eq!(Natural::from(i), set.element_to_enumeration(s));
-            assert!(set.equal(&set.enumeration_to_element(&Natural::from(i)).unwrap(), s));
+            assert_eq!($crate::Natural::from(i), set.element_to_enumeration(s));
+            assert!(
+                set.equal(
+                    &set.enumeration_to_element(&$crate::Natural::from(i))
+                        .unwrap(),
+                    s
+                )
+            );
         }
 
         // enumeration past the end is invalid
-        assert!(set.enumeration_to_element(&Natural::from(size)).is_none());
+        assert!(
+            set.enumeration_to_element(&$crate::Natural::from(size))
+                .is_none()
+        );
     }};
 }
 
