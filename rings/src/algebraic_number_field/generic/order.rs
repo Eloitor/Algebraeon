@@ -109,7 +109,7 @@ impl<K: AlgebraicNumberFieldSignature> OrderWithBasis<K, true> {
         let self_disc = self.discriminant();
         let anf_disc = FullRankIntegerSubmoduleWithBasisSignature::<K>::anf(self).discriminant();
         if self_disc != anf_disc {
-            debug_assert!(self_disc > anf_disc);
+            debug_assert!(self_disc.abs() > anf_disc.abs());
             return Err("Not maximal".to_string());
         }
         Ok(())
