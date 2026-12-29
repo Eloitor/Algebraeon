@@ -127,6 +127,7 @@ impl IsomorphismClass {
     pub fn to_group(&self) -> Result<FiniteGroupMultiplicationTable, ()> {
         match self {
             Self::Trivial => Ok(examples::cyclic_group_structure(1)),
+            Self::Cyclic(0) | Self::Dihedral(0) => Err(()),
             Self::Cyclic(n) => Ok(examples::cyclic_group_structure(*n)),
             Self::Dihedral(n) => Ok(examples::dihedral_group_structure(*n)),
             Self::Quaternion => Ok(examples::quaternion_group_structure()),
