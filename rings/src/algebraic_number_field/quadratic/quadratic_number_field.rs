@@ -222,17 +222,17 @@ impl<D: BorrowedElem<Integer>> RingSignature for QuadraticNumberFieldStructure<D
 
 impl<D: BorrowedElem<Integer>> TryReciprocalSignature for QuadraticNumberFieldStructure<D> {
     fn try_reciprocal(self: &Arc<Self>, a: &Self::Elem) -> Option<Self::Elem> {
-        // (x + y sqrt(d))^{-1} = (a - b sqrt(d)) / (x^2 + dy^2)
+        // (x + y sqrt(d))^{-1} = (x - y sqrt(d)) / (x^2 - dy^2)
         debug_assert!(!self.d().is_zero()); // it's squarefree in particular non-zero
-        let d = &a.rational_part * &a.rational_part
-            + Rational::from(self.d()) * &a.algebraic_part * &a.algebraic_part;
-        debug_assert_eq!(d == Rational::ZERO, self.is_zero(a));
-        if d == Rational::ZERO {
+        let norm = &a.rational_part * &a.rational_part
+            - Rational::from(self.d()) * &a.algebraic_part * &a.algebraic_part;
+        debug_assert_eq!(norm == Rational::ZERO, self.is_zero(a));
+        if norm == Rational::ZERO {
             return None;
         }
         Some(QuadraticNumberFieldElement {
-            rational_part: &a.rational_part / &d,
-            algebraic_part: -&a.algebraic_part / d,
+            rational_part: &a.rational_part / &norm,
+            algebraic_part: -&a.algebraic_part / norm,
         })
     }
 }
