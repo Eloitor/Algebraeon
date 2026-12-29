@@ -18,7 +18,27 @@ pub fn compositions_sized(n: usize, x: usize) -> impl Iterator<Item = Vec<usize>
 }
 
 pub fn compositions_sized_zero(n: usize, x: usize) -> impl Iterator<Item = Vec<usize>> {
-    compositions_sized(n + x, x).map(|c| c.into_iter().map(|i| i - 1).collect())
+    let mut parts = vec![0; x];
+    if let Some(last) = parts.last_mut() {
+        *last = n;
+    }
+    let mut done = x == 0 && n != 0;
+    std::iter::from_fn(move || {
+        if done {
+            return None;
+        }
+        let current = parts.clone();
+        // Move one unit left and put the rest of the suffix in the last part.
+        if let Some(i) = (1..x).rev().find(|&i| parts[i] != 0) {
+            let remaining = parts[i] - 1;
+            parts[i] = 0;
+            parts[i - 1] += 1;
+            parts[x - 1] = remaining;
+        } else {
+            done = true;
+        }
+        Some(current)
+    })
 }
 
 pub fn compositions(n: usize) -> impl Iterator<Item = Vec<usize>> {
