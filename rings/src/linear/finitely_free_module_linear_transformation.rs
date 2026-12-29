@@ -72,6 +72,10 @@ impl<
         range: Arc<FinitelyFreeModuleStructure<SetRange, Ring>>,
         basis_image: impl Fn(usize) -> Vec<Ring::Elem>,
     ) -> Arc<Self> {
+        if domain.rank() == 0 {
+            let matrix = Matrix::construct(range.rank(), 0, |_, _| unreachable!());
+            return Self::new(ring, domain, range, matrix);
+        }
         let matrix = Matrix::from_cols(
             (0..domain.rank())
                 .map(|i| {
