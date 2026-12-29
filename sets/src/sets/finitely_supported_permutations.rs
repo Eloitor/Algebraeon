@@ -551,19 +551,15 @@ impl<Set: OrdSignature + FiniteSetSignature> CountableSetSignature
     fn generate_all_elements(self: Arc<Self>) -> impl Iterator<Item = Self::Elem> {
         let all_elems = self.set().list_all_elements();
         let n = all_elems.len();
-        (0..n)
-            .permutations(n)
-            .map(|perm| {
-                self.new_perm(
-                    perm.into_iter()
-                        .enumerate()
-                        .map(|(from, to)| (&all_elems[from], &all_elems[to]))
-                        .collect(),
-                )
-                .unwrap()
-            })
-            .collect::<Vec<_>>()
-            .into_iter()
+        (0..n).permutations(n).map(move |perm| {
+            self.new_perm(
+                perm.into_iter()
+                    .enumerate()
+                    .map(|(from, to)| (&all_elems[from], &all_elems[to]))
+                    .collect(),
+            )
+            .unwrap()
+        })
     }
 }
 
