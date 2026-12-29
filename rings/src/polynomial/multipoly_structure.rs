@@ -459,7 +459,7 @@ where
             match mpoly.free_vars().into_iter().next() {
                 Some(free_var) => {
                     match mpoly.homogeneous_of_degree() {
-                        HomogeneousOfDegreeResult::Homogeneous(_) => {
+                        HomogeneousOfDegreeResult::Homogeneous(degree) => {
                             // If mpoly is homogeneous we can eliminate a variable right away
                             let dehom_mpoly = self.partial_evaluate(
                                 mpoly,
@@ -474,15 +474,16 @@ where
                                 .into_unit_and_powers()
                                 .unwrap();
 
-                            self.factorizations().new_unit_and_powers_unchecked(
-                                self.homogenize(&unit, &free_var),
-                                factors
-                                    .into_iter()
-                                    .map(|(factor, power)| {
-                                        (self.homogenize(&factor, &free_var), power)
-                                    })
-                                    .collect(),
-                            )
+                            // Setting v = 1 loses exactly the common power of v.
+                            let missing = degree - self.degree(&dehom_mpoly).unwrap();
+                            let mut powers = factors
+                                .into_iter()
+                                .map(|(factor, power)| (self.homogenize(&factor, &free_var), power))
+                                .collect::<Vec<_>>();
+                            if missing > 0 {
+                                powers.push((self.var(free_var), Natural::from(missing)));
+                            }
+                            self.factorizations().new_unit_and_powers_unchecked(unit, powers)
                         }
                         HomogeneousOfDegreeResult::No => {
                             // Not homogeneous but
