@@ -174,6 +174,9 @@ impl<Domain: OrderedFiniteSetSignature, Range: OrderedFiniteSetSignature> Ordere
     for FunctionsStructure<Domain, Range>
 {
     fn list_all_elements_ordered(self: &Arc<Self>) -> Vec<Self::Elem> {
+        if self.domain().size() != Natural::ZERO && self.range().size() == Natural::ZERO {
+            return vec![];
+        }
         let n: usize = self.domain().size().try_into().unwrap_or(usize::MAX);
         (0..n)
             .map(|_| {
