@@ -220,62 +220,54 @@ impl SquarefreePolyRealRoots {
     }
 
     fn get_real_root(&self, idx: usize) -> RealAlgebraic {
-        // println!("get_real_root of {:?} at {}", self, idx);
-        // println!("{}", self.poly_sqfr);
-        assert!(idx < self.intervals.len());
+        self.root_from_factors(idx, &self.poly_sqfr.factor().into_powers().unwrap())
+    }
+
+    fn root_from_factors(
+        &self,
+        idx: usize,
+        factors: &[(Polynomial<Integer>, Natural)],
+    ) -> RealAlgebraic {
         match &self.intervals[idx] {
             SquarefreePolyRealRootInterval::Rational(rat) => RealAlgebraic::Rational(rat.clone()),
-            SquarefreePolyRealRootInterval::Real(a, b, _dir) => {
-                let (_unit, factors) = self.poly_sqfr.factor().into_unit_and_powers().unwrap();
-                for (factor, k) in factors.into_iter() {
-                    // println!("factor = {}", factor);
-                    debug_assert_eq!(k, Natural::ONE); //square free
-                    let deg = factor.degree().unwrap();
-                    debug_assert_ne!(deg, 0);
-                    let at_a = evaluate_at_rational(&factor, a);
-                    let at_b = evaluate_at_rational(&factor, b);
-                    debug_assert_ne!(at_a, Rational::ZERO);
-                    debug_assert_ne!(at_b, Rational::ZERO);
-                    let sign_a = at_a >= Rational::ZERO;
-                    let sign_b = at_b >= Rational::ZERO;
-                    // println!("at_a = {}", at_a);
-                    // println!("at_b = {}", at_b);
-                    #[allow(clippy::collapsible_else_if)]
-                    if deg == 1 {
-                        if sign_a != sign_b {
-                            return RealAlgebraic::Rational(unique_linear_root(&factor));
-                        }
-                    } else {
-                        if sign_a && !sign_b {
-                            let (wide_a, wide_b) = self.get_wide_interval(idx);
-                            return RealAlgebraic::Real(RealAlgebraicRoot {
-                                poly: factor,
-                                tight_a: a.clone(),
-                                tight_b: b.clone(),
-                                wide_a,
-                                wide_b,
-                                dir: false,
-                            });
-                        } else if !sign_a && sign_b {
-                            let (wide_a, wide_b) = self.get_wide_interval(idx);
-                            return RealAlgebraic::Real(RealAlgebraicRoot {
-                                poly: factor,
-                                tight_a: a.clone(),
-                                tight_b: b.clone(),
-                                wide_a,
-                                wide_b,
-                                dir: true,
-                            });
-                        }
+            SquarefreePolyRealRootInterval::Real(a, b, _) => {
+                for (factor, k) in factors {
+                    debug_assert_eq!(k, &Natural::ONE);
+                    let sign_a = evaluate_at_rational(factor, a) > Rational::ZERO;
+                    let sign_b = evaluate_at_rational(factor, b) > Rational::ZERO;
+                    if sign_a == sign_b {
+                        continue;
                     }
-                    debug_assert_eq!(sign_a, sign_b);
+                    if factor.degree() == Some(1) {
+                        return RealAlgebraic::Rational(unique_linear_root(factor));
+                    }
+                    let (wide_a, wide_b) = self.get_wide_interval(idx);
+                    return RealAlgebraic::Real(RealAlgebraicRoot {
+                        poly: factor.clone(),
+                        tight_a: a.clone(),
+                        tight_b: b.clone(),
+                        wide_a,
+                        wide_b,
+                        dir: sign_b,
+                    });
                 }
-                unreachable!()
+                unreachable!("An isolated simple root belongs to exactly one factor")
             }
         }
     }
 
     pub fn to_real_roots(self) -> Vec<RealAlgebraic> {
+        if self.intervals.is_empty() {
+            return vec![];
+        }
+        // Factor once for the whole list, preserving interval order.
+        let factors = self.poly_sqfr.factor().into_powers().unwrap();
+        (0..self.intervals_len())
+            .map(|idx| self.root_from_factors(idx, &factors))
+            .collect()
+    }
+
+    fn into_irreducible_roots(self) -> Vec<RealAlgebraic> {
         debug_assert!(self.poly_sqfr.is_irreducible());
         debug_assert!(self.poly_sqfr.is_fav_assoc());
         let deg = self.poly_sqfr.degree().unwrap();
@@ -576,7 +568,7 @@ pub fn identify_real_root(
         .into_iter()
         .nth(i)
         .unwrap()
-        .to_real_roots()
+        .into_irreducible_roots()
         .into_iter()
         .nth(j)
         .unwrap();
@@ -875,9 +867,9 @@ impl Polynomial<Integer> {
         include_b: bool,
     ) -> Vec<RealAlgebraic> {
         debug_assert!(self.is_irreducible());
-        self.clone()
+        self.fav_assoc()
             .real_roots_squarefree(opt_a, opt_b, include_a, include_b)
-            .to_real_roots()
+            .into_irreducible_roots()
     }
 
     //get the real roots with multiplicity of poly
