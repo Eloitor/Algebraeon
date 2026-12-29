@@ -142,7 +142,7 @@ impl PAdicAlgebraic {
             PAdicAlgebraic::Rational(PAdicRational { rat, .. }) => {
                 Polynomial::from_coeffs(vec![-rat, Rational::ONE])
             }
-            PAdicAlgebraic::Algebraic(alg) => alg.poly.apply_map(|c| Rational::from(c)),
+            PAdicAlgebraic::Algebraic(alg) => alg.poly.apply_map(|c| Rational::from(c)).fav_assoc(),
         }
     }
 }
