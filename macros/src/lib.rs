@@ -96,19 +96,19 @@ fn has_option(attrs: &[Attribute], option_name: &str) -> bool {
 /// }
 /// ```
 ///
-/// `#[canonical_structure(partial_eq)]` requires `#[canonical_structure(eq)]`, `MyValue: PartialEq`, and `PartialEqSignature` to be in scope. It generates the following
+/// `#[canonical_structure(partial_ord)]` requires `#[canonical_structure(eq)]`, `MyValue: PartialOrd`, and `PartialOrdSignature` to be in scope. It generates the following
 /// ```rust,ignore
 /// impl PartialOrdSignature for MyValueCanonicalStructure
 /// where
-///     MyValue: Ord,
+///     MyValue: PartialOrd,
 /// {
-///     fn partial_cmp(&self, a: &Self::Elem, b: &Self::Elem) -> Option<std::cmp::Ordering> {
-///         Some(Ord::cmp(a, b))
+///     fn partial_cmp(self: &std::sync::Arc<Self>, a: &Self::Elem, b: &Self::Elem) -> Option<std::cmp::Ordering> {
+///         PartialOrd::partial_cmp(a, b)
 ///     }
 /// }
 /// ```
 ///
-/// `#[canonical_structure(ord)]` requires `#[canonical_structure(partial_eq)]`, `MyValue: Ord`, and `OrdSignature` to be in scope. It generates the following
+/// `#[canonical_structure(ord)]` requires `#[canonical_structure(partial_ord)]`, `MyValue: Ord`, and `OrdSignature` to be in scope. It generates the following
 /// ```rust,ignore
 /// impl OrdSignature for MyValueCanonicalStructure
 /// where
@@ -154,10 +154,10 @@ pub fn derive_newtype(input: TokenStream) -> TokenStream {
     let impl_partial_ord_signature = if has_partial_ord {
         quote! {
             impl PartialOrdSignature for #newtype_name
-                where #name: Ord
+                where #name: PartialOrd
             {
                 fn partial_cmp(self: &std::sync::Arc<Self>, a: &Self::Elem, b: &Self::Elem) -> Option<std::cmp::Ordering> {
-                    Some(Ord::cmp(a, b))
+                    PartialOrd::partial_cmp(a, b)
                 }
             }
         }
