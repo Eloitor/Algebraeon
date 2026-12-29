@@ -52,7 +52,7 @@ impl<Set: Hash> Hash for Matrix<Set> {
 impl<Set> Matrix<Set> {
     #[allow(unused)]
     fn check_invariants(&self) -> Result<(), &'static str> {
-        if self.elems.len() != self.dim1 * self.dim2 {
+        if Some(self.elems.len()) != self.dim1.checked_mul(self.dim2) {
             return Err("matrix entries has the wrong length");
         }
         Ok(())
@@ -103,8 +103,9 @@ impl<Set> Matrix<Set> {
 
 impl<Set: Clone> Matrix<Set> {
     pub fn full(rows: usize, cols: usize, elem: &Set) -> Self {
-        let mut elems = Vec::with_capacity(rows * cols);
-        for _i in 0..rows * cols {
+        let len = rows.checked_mul(cols).expect("matrix size overflow");
+        let mut elems = Vec::with_capacity(len);
+        for _i in 0..len {
             elems.push(elem.clone());
         }
         Self {
@@ -127,8 +128,9 @@ impl<Set: Clone> Matrix<Set> {
     /// assert_eq!(a, b);
     /// ```
     pub fn construct(rows: usize, cols: usize, make_entry: impl Fn(usize, usize) -> Set) -> Self {
-        let mut elems = Vec::with_capacity(rows * cols);
-        for idx in 0..rows * cols {
+        let len = rows.checked_mul(cols).expect("matrix size overflow");
+        let mut elems = Vec::with_capacity(len);
+        for idx in 0..len {
             let (r, c) = (idx / cols, idx % cols); //idx_to_rc for transpose=false
             elems.push(make_entry(r, c).clone());
         }
