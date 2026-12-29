@@ -12,6 +12,9 @@ impl<const N: usize> Cycle<N> {
     pub fn new(cyc: Vec<usize>) -> Result<Self, &'static str> {
         let mut present = [false; N];
         for i in &cyc {
+            if *i >= N {
+                return Err("Cycle value out of range");
+            }
             if present[*i] {
                 return Err("Duplicate element in cycle");
             }
