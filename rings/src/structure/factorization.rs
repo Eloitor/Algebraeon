@@ -400,7 +400,19 @@ impl<
             self.validate_element(a).unwrap();
             self.validate_element(b).unwrap();
         }
-        self.try_divide(a, b).is_some() && self.try_divide(b, a).is_some()
+        match (a, b) {
+            (Factored::Zero, Factored::Zero) => true,
+            (Factored::NonZero(a), Factored::NonZero(b)) => {
+                self.objects().equal(&a.unit, &b.unit)
+                    && a.powers.len() == b.powers.len()
+                    && a.powers.iter().all(|(p, k)| {
+                        b.powers.iter().any(|(q, j)| {
+                            self.objects().equal(p, q) && self.exponents().equal(k, j)
+                        })
+                    })
+            }
+            _ => false,
+        }
     }
 }
 
