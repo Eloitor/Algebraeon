@@ -34,16 +34,16 @@ impl<RS: BezoutDomainSignature> MatrixStructure<RS> {
                     for r in n + 1..m.rows() {
                         for c in n..m.cols() {
                             if !self.ring().equal(m.at(r, c).unwrap(), &self.ring().zero()) {
-                                //swap column n and column c
-                                let col_opp = ElementaryOpp::new_col_opp(
-                                    self.ring().clone(),
-                                    ElementaryOppType::Swap(n, c),
-                                );
-                                col_opp.apply(&mut m);
-                                col_opp.apply(&mut v);
+                                if c != n {
+                                    let col_opp = ElementaryOpp::new_col_opp(
+                                        self.ring().clone(),
+                                        ElementaryOppType::Swap(n, c),
+                                    );
+                                    col_opp.apply(&mut m);
+                                    col_opp.apply(&mut v);
+                                }
 
-                                //swap row n and row r
-                                let row_opp = ElementaryOpp::new_col_opp(
+                                let row_opp = ElementaryOpp::new_row_opp(
                                     self.ring().clone(),
                                     ElementaryOppType::Swap(n, r),
                                 );
