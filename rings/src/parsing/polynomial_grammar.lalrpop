@@ -64,16 +64,16 @@ Atom: Box<Expr> = {
 };
 
 Num: Number = {
-    r"\d+/\d+" => {
+    r"[0-9]+/[0-9]+" =>? {
         let parts: Vec<&str> = <>.split('/').collect();
         let numerator = Integer::from_str(parts[0]).unwrap();
         let denominator = Integer::from_str(parts[1]).unwrap();
         if denominator == Integer::from(0) {
-            panic!("Denominator cannot be zero");
+            return Err(lalrpop_util::ParseError::User { error: "Denominator cannot be zero" });
         }
-        Number { numerator, denominator }
+        Ok(Number { numerator, denominator })
     },
-    r"\d+" => {
+    r"[0-9]+" => {
         let numerator = Integer::from_str(<>).unwrap();
         Number { numerator, denominator: Integer::from(1) }
     },
