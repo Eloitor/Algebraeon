@@ -287,11 +287,14 @@ where
         // c is now the product, with multiplicity, of the remaining factors of f
         if !self.poly_ring.equal(&c, &self.poly_ring.one()) {
             //c = c^{1/p}
-            let p = self.poly_ring.coeff_ring().characteristic_and_power().0;
+            let field = self.poly_ring.coeff_ring();
+            let (p, k) = field.characteristic_and_power();
+            // The inverse of Frobenius on F_(p^k) raises elements to p^(k-1).
+            let inverse_power = p.nat_pow(&(k - Natural::ONE));
             let mut reduced_c_coeffs = vec![];
             for (k, coeff) in self.poly_ring.into_coeffs(c).into_iter().enumerate() {
                 if Natural::from(k) % &p == Natural::ZERO {
-                    reduced_c_coeffs.push(coeff.clone());
+                    reduced_c_coeffs.push(field.nat_pow(&coeff, &inverse_power));
                 } else {
                     debug_assert!(self.poly_ring.coeff_ring().is_zero(&coeff));
                 }
