@@ -67,7 +67,10 @@ impl<RS: RingEqSignature + ToStringSignature> ToStringSignature for MultiPolynom
 impl<RS: RingEqSignature> SetSignature for MultiPolynomialStructure<RS> {
     type Elem = MultiPolynomial<RS::Elem>;
 
-    fn validate_element(self: &Arc<Self>, _x: &Self::Elem) -> Result<(), String> {
+    fn validate_element(self: &Arc<Self>, x: &Self::Elem) -> Result<(), String> {
+        for term in &x.terms {
+            self.coeff_ring.validate_element(&term.coeff)?;
+        }
         Ok(())
     }
 }

@@ -117,7 +117,10 @@ impl<RS: Signature> Signature for PolynomialStructure<RS> {}
 impl<RS: SetSignature> SetSignature for PolynomialStructure<RS> {
     type Elem = Polynomial<RS::Elem>;
 
-    fn validate_element(self: &Arc<Self>, _x: &Self::Elem) -> Result<(), String> {
+    fn validate_element(self: &Arc<Self>, x: &Self::Elem) -> Result<(), String> {
+        for coeff in &x.coeffs {
+            self.coeff_ring.validate_element(coeff)?;
+        }
         Ok(())
     }
 }
