@@ -81,7 +81,9 @@ impl<Set: OrdSignature, Ring: SemiRingSignature + EqSignature>
                     current_a = a;
                 }
                 ItemResult::End => {
-                    w.push((current_x.unwrap(), current_a));
+                    if let Some(x) = current_x {
+                        w.push((x, current_a));
+                    }
                     break;
                 }
             }
