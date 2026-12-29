@@ -26,15 +26,19 @@ impl<FS: ComplexConjugateSignature + FieldSignature + ToStringSignature> MatrixS
         let mut lt = self.ident(mat.rows());
         for i in 0..mat.rows() {
             for j in 0..i {
-                //col_i = col_i - (projection of col_j onto col_i)
+                let direction = mat.get_row(j);
+                let norm_sq = inner_product.inner_product(&direction, &direction);
+                // A dependent row contributes no direction to project onto.
+                if self.ring().is_zero(&norm_sq) {
+                    continue;
+                }
                 let lambda = self
                     .ring()
                     .try_divide(
-                        &inner_product.inner_product(&mat.get_row(i), &mat.get_row(j)),
-                        &inner_product.inner_product(&mat.get_row(j), &mat.get_row(j)),
+                        &inner_product.inner_product(&mat.get_row(i), &direction),
+                        &norm_sq,
                     )
                     .unwrap();
-                //col_i -= lambda col_j
                 let row_opp = ElementaryOpp::new_row_opp(
                     self.ring().clone(),
                     ElementaryOppType::AddRowMul {
