@@ -108,6 +108,10 @@ impl<Set: OrdSignature, Ring: SemiRingSignature + EqSignature> SetSignature
     type Elem = Vec<(Set::Elem, Ring::Elem)>;
 
     fn validate_element(self: &Arc<Self>, v: &Self::Elem) -> Result<(), String> {
+        for (index, coefficient) in v {
+            self.set().validate_element(index)?;
+            self.ring().validate_element(coefficient)?;
+        }
         if !self.set().is_sorted_and_unique_by_key(v, |(x, _)| x) {
             return Err("not sorted or has duplicate".to_string());
         }
