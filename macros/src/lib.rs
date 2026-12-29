@@ -129,7 +129,7 @@ pub fn derive_newtype(input: TokenStream) -> TokenStream {
 
     let name = input.ident;
     let vis = input.vis;
-    let newtype_name = Ident::new(&format!("{name}CanonicalStructure"), name.span());
+    let newtype_name = quote::format_ident!("{}CanonicalStructure", name);
 
     let has_eq = has_option(&input.attrs, "eq");
     let has_partial_ord = has_option(&input.attrs, "partial_ord");
@@ -207,10 +207,8 @@ pub fn derive_newtype(input: TokenStream) -> TokenStream {
     };
 
     let impl_ord_finite_signature = if has_ord_finite {
-        let test_enumeration_name = Ident::new(
-            &format!("test_{name}CanonicalStructure_enumeration"),
-            name.span(),
-        );
+        let test_enumeration_name =
+            quote::format_ident!("test_{}CanonicalStructure_enumeration", name);
 
         quote! {
             impl OrderedFiniteSetSignature for #newtype_name {
