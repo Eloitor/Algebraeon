@@ -697,6 +697,15 @@ pub fn parse_multivariate_integer_polynomial(
     polynomial_str: &str,
     variable_mapping: HashMap<&str, Variable>,
 ) -> Result<MultiPolynomial<Integer>, String> {
+    // A rational literal may simplify on its own or after collecting
+    // like terms. Check the resulting coefficients before conversion.
+    if polynomial_str.contains('/') {
+        let p = parse_multivariate_rational_polynomial(polynomial_str, variable_mapping)?;
+        if p.terms.iter().any(|term| !term.coeff.is_integer()) {
+            return Err("Non-integer coefficient in integer polynomial".to_string());
+        }
+        return Ok(p.apply_map(|c| c.numerator()));
+    }
     Expr::build_multivariate_integer_polynomial(
         &parse_expression(polynomial_str, false)?,
         variable_mapping,
