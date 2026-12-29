@@ -264,10 +264,15 @@ pub fn set_partitions_range(
 }
 
 pub fn set_compositions_eq(n: usize, x: usize) -> impl Iterator<Item = Vec<usize>> {
-    (0..x).permutations(x).flat_map(move |perm| {
-        set_partitions_eq(n, x)
-            .map(move |partition| partition.into_iter().map(|i| perm[i]).collect())
-    })
+    // There are no surjections onto more labels than there are points.
+    (x <= n)
+        .then(|| (0..x).permutations(x))
+        .into_iter()
+        .flatten()
+        .flat_map(move |perm| {
+            set_partitions_eq(n, x)
+                .map(move |partition| partition.into_iter().map(|i| perm[i]).collect())
+        })
 }
 
 #[cfg(test)]
