@@ -192,7 +192,7 @@ impl std::ops::Mul<IsomorphismClass> for IsomorphismClass {
             return other;
         }
         if other == IsomorphismClass::Trivial {
-            return other;
+            return self;
         }
 
         let mut factors: BTreeMap<IsomorphismClass, usize> = BTreeMap::new();
