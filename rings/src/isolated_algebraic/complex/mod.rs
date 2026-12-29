@@ -598,7 +598,7 @@ impl ComplexAlgebraic {
         match self {
             ComplexAlgebraic::Real(x) => (x.approximate(), Rational::ZERO),
             ComplexAlgebraic::Complex(x) => (
-                (&x.tight_a + &x.tight_a) / Rational::TWO,
+                (&x.tight_a + &x.tight_b) / Rational::TWO,
                 (&x.tight_c + &x.tight_d) / Rational::TWO,
             ),
         }
