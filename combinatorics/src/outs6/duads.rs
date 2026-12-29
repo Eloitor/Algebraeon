@@ -95,6 +95,9 @@ impl<Set: ConstSizeFiniteSetSignature<6> + OrderedFiniteSetSignature> SetSignatu
     type Elem = Duad<Set::Elem>;
 
     fn validate_element(self: &Arc<Self>, duad: &Self::Elem) -> Result<(), String> {
+        for point in &duad.points {
+            self.set().validate_element(point)?;
+        }
         if !self.set().cmp(&duad.points[0], &duad.points[1]).is_lt() {
             return Err("invalid duad".to_string());
         }
@@ -220,6 +223,9 @@ impl<Set: ConstSizeFiniteSetSignature<6> + OrderedFiniteSetSignature> DuadsStruc
         point_1: Set::Elem,
         point_2: Set::Elem,
     ) -> Result<Duad<Set::Elem>, &'static str> {
+        if !self.set().is_element(&point_1) || !self.set().is_element(&point_2) {
+            return Err("point outside the six-element set");
+        }
         match self.set().cmp(&point_1, &point_2) {
             Ordering::Equal => Err("points are not distinct"),
             Ordering::Less => {
