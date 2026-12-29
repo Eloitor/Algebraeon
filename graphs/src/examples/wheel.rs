@@ -20,6 +20,10 @@ impl WheelGraph {
             return Err("Wheel graphs require at least 4 vertices".to_string());
         }
 
+        if (n - 1).checked_mul(2).is_none() {
+            return Err("Wheel edge count exceeds usize".to_string());
+        }
+
         Ok(Self {
             vertices: EnumeratedFiniteSetStructure::new(n),
             n,
