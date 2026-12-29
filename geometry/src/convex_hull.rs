@@ -496,7 +496,7 @@ where
             )
             .collect::<HashSet<_>>();
 
-        LabelledSimplicialComplex::try_new_labelled(
+        LabelledSimplicialComplex::new_labelled_unchecked(
             self.ambient_space(),
             all_simplexes
                 .into_iter()
@@ -510,7 +510,6 @@ where
                 })
                 .collect(),
         )
-        .unwrap()
     }
 }
 

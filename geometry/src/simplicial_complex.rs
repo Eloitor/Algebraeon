@@ -62,50 +62,22 @@ where
         ambient_space: &AffineSpace<FS>,
         simplexes: HashMap<Simplex<FS>, T>,
     ) -> Result<Self, &'static str> {
-        for simplex in simplexes.keys() {
-            assert_eq!(simplex.ambient_space(), ambient_space);
-            if simplex.points().is_empty() {
-                return Err("Simplicial complex musn't contain the null simplex");
-            }
-        }
-
-        let mut simplexes = simplexes
-            .into_iter()
-            .map(|(spx, label)| {
-                (
-                    spx,
-                    SCSpxInfo {
-                        inv_bdry: HashSet::new(),
-                        label,
-                    },
-                )
-            })
-            .collect::<HashMap<_, _>>();
-
-        for simplex in simplexes.keys().cloned().collect::<Vec<_>>() {
-            for bdry_spx in simplex.proper_sub_simplices_not_null() {
-                match simplexes.get_mut(&bdry_spx) {
-                    Some(entry) => {
-                        entry.inv_bdry.insert(simplex.clone());
-                    }
-                    None => {
-                        return Err("Simplicial complex must be closed under taking boundaries");
-                    }
-                }
-            }
-        }
-
-        Ok(Self {
-            ambient_space: ambient_space.clone(),
-            simplexes,
-        })
+        let complex = Self::from_faces(ambient_space, simplexes)?;
+        // Every pair of faces inherits the intersection property of its maximal simplices.
+        crate::simplex_collection::check_common_faces(
+            complex
+                .simplexes
+                .iter()
+                .filter_map(|(s, info)| info.inv_bdry.is_empty().then_some(s)),
+        )?;
+        Ok(complex)
     }
 
     fn new_labelled_unchecked(
         ambient_space: &AffineSpace<FS>,
         simplexes: HashMap<Simplex<FS>, T>,
     ) -> Self {
-        Self::try_new_labelled(ambient_space, simplexes).unwrap()
+        Self::from_faces(ambient_space, simplexes).unwrap()
     }
 
     fn ambient_space(&self) -> &AffineSpace<FS> {
@@ -160,6 +132,51 @@ impl<FS: OrderedRingSignature + FieldSignature, T: Eq + Clone + Send + Sync>
 where
     FS::Elem: Hash,
 {
+    fn from_faces(
+        ambient_space: &AffineSpace<FS>,
+        simplexes: HashMap<Simplex<FS>, T>,
+    ) -> Result<Self, &'static str> {
+        for simplex in simplexes.keys() {
+            if simplex.ambient_space() != ambient_space {
+                return Err("Simplex belongs to a different ambient space");
+            }
+            if simplex.points().is_empty() {
+                return Err("Simplicial complex musn't contain the null simplex");
+            }
+        }
+
+        let mut simplexes = simplexes
+            .into_iter()
+            .map(|(spx, label)| {
+                (
+                    spx,
+                    SCSpxInfo {
+                        inv_bdry: HashSet::new(),
+                        label,
+                    },
+                )
+            })
+            .collect::<HashMap<_, _>>();
+
+        for simplex in simplexes.keys().cloned().collect::<Vec<_>>() {
+            for bdry_spx in simplex.proper_sub_simplices_not_null() {
+                match simplexes.get_mut(&bdry_spx) {
+                    Some(entry) => {
+                        entry.inv_bdry.insert(simplex.clone());
+                    }
+                    None => {
+                        return Err("Simplicial complex must be closed under taking boundaries");
+                    }
+                }
+            }
+        }
+
+        Ok(Self {
+            ambient_space: ambient_space.clone(),
+            simplexes,
+        })
+    }
+
     #[allow(unused)]
     pub(crate) fn check(&self) {
         let mut inv_bdry_map = HashMap::new();
@@ -246,7 +263,7 @@ where
             }
         }
 
-        LabelledSimplicialComplex::try_new_labelled(self.ambient_space(), simplexes).unwrap()
+        LabelledSimplicialComplex::new_labelled_unchecked(self.ambient_space(), simplexes)
     }
 
     pub(crate) fn interior_raw(&self) -> PartialSimplicialComplex<FS> {

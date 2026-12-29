@@ -39,17 +39,21 @@ where
         ambient_space: &AffineSpace<FS>,
         simplexes: std::collections::HashMap<Simplex<FS>, T>,
     ) -> Result<Self, &'static str> {
-        Ok(Self {
-            ambient_space: ambient_space.clone(),
-            simplexes,
-        })
+        if simplexes.keys().any(|s| s.ambient_space() != ambient_space) {
+            return Err("Simplex belongs to a different ambient space");
+        }
+        crate::simplex_collection::check_common_faces(simplexes.keys())?;
+        Ok(Self::new_labelled_unchecked(ambient_space, simplexes))
     }
 
     fn new_labelled_unchecked(
         ambient_space: &AffineSpace<FS>,
         simplexes: std::collections::HashMap<Simplex<FS>, T>,
     ) -> Self {
-        Self::try_new_labelled(ambient_space, simplexes).unwrap()
+        Self {
+            ambient_space: ambient_space.clone(),
+            simplexes,
+        }
     }
 
     fn ambient_space(&self) -> &AffineSpace<FS> {

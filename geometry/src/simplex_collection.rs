@@ -5,6 +5,41 @@ use crate::{
 };
 use std::collections::{HashMap, HashSet};
 
+/// Two closed simplices must meet in the convex hull of their common vertices.
+/// Checking only their relative interiors would miss a T-junction.
+pub(crate) fn check_common_faces<'a, FS: OrderedRingSignature + FieldSignature + 'a>(
+    simplexes: impl Iterator<Item = &'a Simplex<FS>>,
+) -> Result<(), &'static str>
+where
+    FS::Elem: Hash,
+{
+    use crate::{convex_hull::ConvexHull, simplex_overlap::simplex_closure_overlap};
+
+    let mut remaining = simplexes.collect::<Vec<_>>();
+    while let Some(a) = remaining.pop() {
+        for &b in &remaining {
+            if a.points().iter().all(|v| b.points().contains(v))
+                || b.points().iter().all(|v| a.points().contains(v))
+            {
+                continue;
+            }
+            let valid = if a.points().iter().all(|v| !b.points().contains(v)) {
+                !simplex_closure_overlap(a, b)
+            } else {
+                ConvexHull::from_simplex(a.clone())
+                    .intersect(&ConvexHull::from_simplex(b.clone()))
+                    .defining_points()
+                    .iter()
+                    .all(|v| a.points().contains(v) && b.points().contains(v))
+            };
+            if !valid {
+                return Err("Simplices must intersect in a common face");
+            }
+        }
+    }
+    Ok(())
+}
+
 /// A collection of disjoint simplices labelled by T
 pub trait LabelledSimplexCollection<
     FS: OrderedRingSignature + FieldSignature,
