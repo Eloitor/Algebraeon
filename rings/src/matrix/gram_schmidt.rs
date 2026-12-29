@@ -123,14 +123,17 @@ impl<
             row_opp.apply(&mut mat);
         }
 
-        debug_assert!(
-            self.equal(
-                &self.ident(mat.rows()),
-                &self
-                    .mul(&mat, &self.conjugate(&mat.transpose_ref()))
-                    .unwrap()
-            )
-        );
+        #[cfg(debug_assertions)]
+        for i in 0..mat.rows() {
+            for j in 0..=i {
+                let product = inner_product.inner_product(&mat.get_row(i), &mat.get_row(j));
+                if i == j {
+                    assert!(self.ring().equal(&product, &self.ring().one()));
+                } else {
+                    assert!(self.ring().is_zero(&product));
+                }
+            }
+        }
 
         (lt, mat)
     }
