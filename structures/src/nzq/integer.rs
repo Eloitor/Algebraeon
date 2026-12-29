@@ -523,32 +523,33 @@ impl Rem<&Natural> for &Integer {
     }
 }
 
+// Match the divisor-signed remainder used by % and div_mod.
 impl Div<Integer> for Integer {
     type Output = Integer;
 
     fn div(self, rhs: Integer) -> Self::Output {
-        Integer(self.0.div(rhs.0))
+        self.div_mod(rhs).0
     }
 }
 impl Div<&Integer> for Integer {
     type Output = Integer;
 
     fn div(self, rhs: &Integer) -> Self::Output {
-        Integer(self.0.div(&rhs.0))
+        self.div_mod(rhs).0
     }
 }
 impl Div<Integer> for &Integer {
     type Output = Integer;
 
     fn div(self, rhs: Integer) -> Self::Output {
-        Integer((&self.0).div(rhs.0))
+        self.div_mod(rhs).0
     }
 }
 impl Div<&Integer> for &Integer {
     type Output = Integer;
 
     fn div(self, rhs: &Integer) -> Self::Output {
-        Integer((&self.0).div(&rhs.0))
+        self.div_mod(rhs).0
     }
 }
 
