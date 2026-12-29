@@ -107,7 +107,10 @@ fn enumerate_cosets_impl(
     //impose inverse relations
     let mut full_rels = rels.clone();
     for i in 0..num_gens {
+        // The intermediate action can be infinite even for a subgroup
+        // of finite index. A left inverse alone need not be a right inverse.
         full_rels.push(vec![2 * i + 1, 2 * i]);
+        full_rels.push(vec![2 * i, 2 * i + 1]);
     }
     let rels = full_rels;
 
