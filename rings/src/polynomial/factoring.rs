@@ -375,6 +375,9 @@ where
     for<'a> PolynomialStructure<Ring>: SetSignature<Elem = Polynomial<Ring::Elem>>
         + FactoringMonoidSignature<FactoredExponent = NaturalCanonicalStructure>,
 {
+    if poly_ring.is_zero(f) {
+        return Factored::Zero;
+    }
     let (unit, prim) = factor_primitive_fof(fof_inclusion, f);
     if let Some((prim_unit, prim_factors)) = fof_inclusion
         .domain()
