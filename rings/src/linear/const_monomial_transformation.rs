@@ -536,8 +536,8 @@ impl<
         x: &ConstSizeMonomialTransformation<N, Basis::Elem, Field::Elem>,
     ) -> ConstSizeMonomialTransformation<N, Basis::Elem, Field::Elem> {
         let fns = self.basis.const_size_functions_to(&self.field);
-        self.set().new_scalars_then_permutation(
-            x.permutation(),
+        // The stored scalars are indexed by the output coordinates.
+        self.set().new_permutation_then_scalars(
             &fns.function(|i| {
                 self.field
                     .clone()
@@ -545,6 +545,7 @@ impl<
                     .apply(g, fns.image(x.scalars(), i))
             })
             .unwrap(),
+            x.permutation(),
         )
     }
 }
