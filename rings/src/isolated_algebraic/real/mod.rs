@@ -792,23 +792,32 @@ impl ComplexSubsetSignature for RealAlgebraicCanonicalStructure {
     }
 }
 
-impl RealSubsetSignature for RealAlgebraicCanonicalStructure {
-    fn as_f64(self: &Arc<Self>, x: &Self::Elem) -> f64 {
-        match x {
-            RealAlgebraic::Rational(x) => x.as_f64(),
-            RealAlgebraic::Real(x) => {
-                let mut x = x.clone();
-                x.refine_to_accuracy_mut(&Rational::from_integers(
-                    Integer::from(1),
-                    Integer::from(1_000_000_000_000_000i64),
-                ));
-                ((x.tight_a + x.tight_b) / Rational::from(2)).as_f64()
+impl RealAlgebraic {
+    fn rounded_bits<T: Eq>(&self, bits: impl Fn(&Rational) -> T) -> T {
+        match self {
+            Self::Rational(q) => bits(q),
+            Self::Real(root) => {
+                // An irrational root cannot lie on a rational rounding boundary.
+                let mut root = root.clone();
+                loop {
+                    let lo = bits(root.tight_a());
+                    if lo == bits(root.tight_b()) {
+                        return lo;
+                    }
+                    root.refine_mut();
+                }
             }
         }
     }
+}
+
+impl RealSubsetSignature for RealAlgebraicCanonicalStructure {
+    fn as_f64(self: &Arc<Self>, x: &Self::Elem) -> f64 {
+        f64::from_bits(x.rounded_bits(|q| q.as_f64().to_bits()))
+    }
 
     fn as_f32(self: &Arc<Self>, x: &Self::Elem) -> f32 {
-        self.as_f64(x) as f32
+        f32::from_bits(x.rounded_bits(|q| q.as_f32().to_bits()))
     }
 }
 
