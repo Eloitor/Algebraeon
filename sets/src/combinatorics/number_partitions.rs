@@ -42,8 +42,9 @@ impl<P: Fn(usize) -> bool + Clone> Iterator for NumPartitionIterator<P> {
             None
         } else if self.x == 1 {
             //the only partition of n into 1 piece is [n]
-            if self.first <= self.n {
-                self.first = self.n + 1;
+            if self.first != 0 && self.first <= self.n {
+                // Zero cannot be a positive part. Use it as the exhausted state.
+                self.first = 0;
                 if (self.predicate)(self.n) {
                     Some(vec![self.n])
                 } else {
