@@ -81,6 +81,7 @@ impl<Set: OrdSignature> SetSignature for FiniteSubsetByOrdStructure<Set> {
     type Elem = Set::Elem;
 
     fn validate_element(self: &Arc<Self>, x: &Self::Elem) -> Result<(), String> {
+        self.set().validate_element(x)?;
         if !self.set().binary_search(&self.subset.elems, x) {
             return Err("element not in finite subset".to_string());
         }
