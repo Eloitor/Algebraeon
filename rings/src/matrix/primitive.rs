@@ -46,13 +46,13 @@ pub fn factor_primitive_fof<
             .collect(),
     );
 
-    let (mul, prim) = mat_ring
-        .factor_primitive(mat.apply_map(|c| {
-            fof_inclusion
-                .try_preimage(&field.mul(&fof_inclusion.image(&div), c))
-                .unwrap()
-        }))
-        .unwrap();
+    let Some((mul, prim)) = mat_ring.factor_primitive(mat.apply_map(|c| {
+        fof_inclusion
+            .try_preimage(&field.mul(&fof_inclusion.image(&div), c))
+            .unwrap()
+    })) else {
+        return (field.zero(), mat_ring.zero(mat.rows(), mat.cols()));
+    };
 
     (
         field
@@ -81,6 +81,8 @@ where
     PrincipalIntegerMap<Field::Signature>:
         FieldOfFractionsInclusion<IntegerCanonicalStructure, Field::Signature>,
 {
+    /// Return the rational content and primitive integer matrix.
+    /// For zero, return zero content and the zero matrix of the same shape.
     pub fn factor_primitive_fof(&self) -> (Field, Matrix<Integer>) {
         factor_primitive_fof(&PrincipalIntegerMap::new(Field::structure()), self)
     }
