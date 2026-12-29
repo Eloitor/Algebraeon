@@ -33,7 +33,9 @@ Integer supports the following operators:
 
 - `%` (modulo)
 
-For exponentiation, use the methods `.nat_pow(&exp)` or `.int_pow(&exp)`.
+Use `.nat_pow(&exp)` for a natural exponent. For a signed exponent, use
+`.try_int_pow(&exp)`. It returns `None` if a negative power requires an
+inverse that does not exist in the integers.
 
 ## Available functions
 
@@ -62,6 +64,8 @@ assert_eq!(neg, Integer::from(12));
 assert_eq!(sub, Integer::from(-17));
 assert_eq!(product, Integer::from(-60));
 assert_eq!(power, Integer::from(-248832));
+assert_eq!(a.try_int_pow(&Integer::from(5)), Some(power));
+assert_eq!(a.try_int_pow(&Integer::from(-1)), None);
 assert_eq!(modulo, Integer::from(3));
 
 // abs
