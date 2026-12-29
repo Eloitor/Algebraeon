@@ -231,12 +231,51 @@ pub fn subsets_colex(n: usize, k: usize) -> impl Iterator<Item = Vec<usize>> {
 ///     vec![0, 1, 2],
 /// ]);
 /// ```
-pub fn all_subsets(mut n: usize) -> impl Iterator<Item = Vec<usize>> {
-    if n >= usize::BITS as usize {
-        // assuming its intractable to count past usize::MAX, this is OK since we'll never reach subsets containing elements past the 63rd one
-        n = (usize::BITS as usize) - 1;
+pub fn all_subsets(n: usize) -> impl Iterator<Item = Vec<usize>> {
+    use algebraeon_structures::Natural;
+
+    struct Subsets {
+        n: usize,
+        rank: Natural,
     }
-    (0usize..(1 << n)).map(move |i| (0..n).filter(|j| i & (1 << j) != 0).collect())
+
+    impl Iterator for Subsets {
+        type Item = Vec<usize>;
+
+        fn next(&mut self) -> Option<Self::Item> {
+            if self.rank.bitcount() > self.n {
+                return None;
+            }
+            let subset = self
+                .rank
+                .bits()
+                .enumerate()
+                .filter_map(|(i, bit)| bit.then_some(i))
+                .collect();
+            self.rank += Natural::ONE;
+            Some(subset)
+        }
+
+        fn size_hint(&self) -> (usize, Option<usize>) {
+            if self.n < usize::BITS as usize {
+                let rank = usize::try_from(&self.rank).unwrap_or(usize::MAX);
+                let remaining = (1usize << self.n).saturating_sub(rank);
+                (remaining, Some(remaining))
+            } else {
+                (0, None)
+            }
+        }
+
+        fn nth(&mut self, n: usize) -> Option<Self::Item> {
+            self.rank += Natural::from(n);
+            self.next()
+        }
+    }
+
+    Subsets {
+        n,
+        rank: Natural::ZERO,
+    }
 }
 
 /// Returns all size k subsets of items.
