@@ -194,7 +194,17 @@ pub fn subsets(n: usize, k: usize) -> impl Iterator<Item = Vec<usize>> {
 /// ]);
 /// ```
 pub fn subsets_lex(n: usize, k: usize) -> impl Iterator<Item = Vec<usize>> {
-    LexicographicSubsetsWithRemovals::new(n, k)
+    // With no removals, store just the k indices, even for very large n.
+    let first = (k <= n).then(|| (0..k).collect::<Vec<_>>());
+    std::iter::successors(first, move |subset| {
+        let i = (0..k).rev().find(|&i| subset[i] < n - k + i)?;
+        let mut next = subset.clone();
+        next[i] += 1;
+        for j in i + 1..k {
+            next[j] = next[j - 1] + 1;
+        }
+        Some(next)
+    })
 }
 
 /// Returns all size k subsets of {0, 1, ..., n-1} in colexicographic order
