@@ -23,7 +23,7 @@ pub struct CameraUniform {
 
 fn mat2x2inv([[a, b], [c, d]]: [[f32; 2]; 2]) -> [[f32; 2]; 2] {
     let det = a * d - b * c;
-    [[d / det, -c / det], [-b / det, a / det]]
+    [[d / det, -b / det], [-c / det, a / det]]
 }
 
 pub trait Camera {
@@ -405,5 +405,17 @@ impl Canvas2D {
 
     pub fn add_item(&mut self, item: impl Canvas2DItem + 'static) {
         self.items.push(Box::new(item));
+    }
+}
+
+#[test]
+fn camera_inverse_undoes_a_nonsymmetric_transform() {
+    let matrix = [[1.0, 2.0], [3.0, 7.0]];
+    let inverse = mat2x2inv(matrix);
+    for (i, row) in matrix.iter().enumerate() {
+        for j in 0..2 {
+            let entry = row[0] * inverse[0][j] + row[1] * inverse[1][j];
+            assert_eq!(entry, if i == j { 1.0 } else { 0.0 });
+        }
     }
 }
