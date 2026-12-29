@@ -162,7 +162,10 @@ impl<RS: SetSignature> Signature for SymmetricMatrixStructure<RS> {}
 impl<RS: SetSignature> SetSignature for SymmetricMatrixStructure<RS> {
     type Elem = SymmetricMatrix<RS::Elem>;
 
-    fn validate_element(self: &Arc<Self>, _x: &Self::Elem) -> Result<(), String> {
+    fn validate_element(self: &Arc<Self>, x: &Self::Elem) -> Result<(), String> {
+        for entry in x.elems.iter().flatten() {
+            self.set.validate_element(entry)?;
+        }
         Ok(())
     }
 }
