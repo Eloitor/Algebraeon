@@ -36,3 +36,5 @@ impl<X: SetSignature> InjectiveFunctionMorphism<X, X> for IdentityMorphism<X> {
 }
 
 impl<X: SetSignature> BijectiveFunctionMorphism<X, X> for IdentityMorphism<X> {}
+
+impl<X: EqSignature> EndofunctionMorphism<X> for IdentityMorphism<X> {}
