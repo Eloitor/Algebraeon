@@ -13,10 +13,13 @@ pub use signatures::*;
 
 use std::{borrow::Borrow, fmt::Debug};
 
+#[doc(hidden)]
+pub use paste::paste as __paste;
+
 #[macro_export]
 macro_rules! make_maybe_trait {
     ($name:ident) => {
-        paste! {
+        $crate::__paste! {
             pub trait [<Maybe $name Signature>]: $crate::SetSignature {
                 type [<$name Structure>]: [<$name Signature>] <Elem = Self::Elem>;
 
