@@ -170,7 +170,15 @@ impl<Set: Clone> Matrix<Set> {
     }
 
     /// Return the submatrix given by the intersection of the rows defined by `rows` and the columns defined by `cols`.
+    ///
+    /// # Panics
+    /// If any selected index is out of bounds, even if the other axis is empty.
     pub fn submatrix(&self, rows: Vec<usize>, cols: Vec<usize>) -> Self {
+        assert!(rows.iter().all(|&r| r < self.rows()), "invalid row index");
+        assert!(
+            cols.iter().all(|&c| c < self.cols()),
+            "invalid column index"
+        );
         let mut elems = vec![];
         for r in &rows {
             for c in &cols {
