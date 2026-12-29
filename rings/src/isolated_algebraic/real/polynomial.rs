@@ -738,10 +738,14 @@ impl Polynomial<Integer> {
                         self.real_roots_squarefree(Some(&neg_m), Some(&m), include_a, include_b)
                     }
                     (None, Some(b_val)) => {
-                        self.real_roots_squarefree(Some(&-m), Some(b_val), include_a, include_b)
+                        // Extend the cutoff if the entire ray is below -M.
+                        let lower = (-m).min(b_val - Rational::ONE);
+                        self.real_roots_squarefree(Some(&lower), Some(b_val), include_a, include_b)
                     }
                     (Some(a_val), None) => {
-                        self.real_roots_squarefree(Some(a_val), Some(&m), include_a, include_b)
+                        // Likewise, keep the interval ordered even if a >= M.
+                        let upper = m.max(a_val + Rational::ONE);
+                        self.real_roots_squarefree(Some(a_val), Some(&upper), include_a, include_b)
                     }
                     (Some(_a_val), Some(_b_val)) => {
                         panic!()
