@@ -17,8 +17,19 @@ impl<FS: ComplexConjugateSignature + FieldSignature + ToStringSignature> MatrixS
     /// return L and Q such that mat=L*Q where L is lower triangular and Q is row-orthogonal (not orthonormal)
     pub fn gram_schmidt_row_orthogonalization_algorithm(
         self: &Arc<Self>,
+        mat: Matrix<FS::Elem>,
+        inner_product: &Arc<impl ComplexInnerProduct<FS>>,
+    ) -> (Matrix<FS::Elem>, Matrix<FS::Elem>) {
+        self.orthogonalize_rows(mat, inner_product, false)
+    }
+
+    // The normalized decomposition below needs the elimination matrix
+    // (L^-1), whereas the public orthogonalization returns L itself.
+    fn orthogonalize_rows(
+        self: &Arc<Self>,
         mut mat: Matrix<FS::Elem>,
         inner_product: &Arc<impl ComplexInnerProduct<FS>>,
+        inverse_factor: bool,
     ) -> (Matrix<FS::Elem>, Matrix<FS::Elem>) {
         #[cfg(debug_assertions)]
         let original_mat = mat.clone();
@@ -43,7 +54,12 @@ impl<FS: ComplexConjugateSignature + FieldSignature + ToStringSignature> MatrixS
                         x: self.ring().neg(&lambda),
                     },
                 );
-                row_opp.apply(&mut lt);
+                if inverse_factor {
+                    row_opp.apply(&mut lt);
+                } else {
+                    // The original row is q_i + sum_j lambda_ij q_j.
+                    *lt.at_mut(i, j).unwrap() = lambda;
+                }
                 row_opp.apply(&mut mat);
             }
         }
@@ -58,7 +74,11 @@ impl<FS: ComplexConjugateSignature + FieldSignature + ToStringSignature> MatrixS
         }
 
         #[cfg(debug_assertions)]
-        assert!(self.equal(&mat, &self.mul(&lt, &original_mat).unwrap()));
+        if inverse_factor {
+            assert!(self.equal(&mat, &self.mul(&lt, &original_mat).unwrap()));
+        } else {
+            assert!(self.equal(&original_mat, &self.mul(&lt, &mat).unwrap()));
+        }
 
         (lt, mat)
     }
@@ -103,8 +123,7 @@ impl<
         mat: Matrix<FS::Elem>,
         inner_product: &Arc<impl ComplexInnerProduct<FS>>,
     ) -> (Matrix<FS::Elem>, Matrix<FS::Elem>) {
-        let (mut lt, mut mat) =
-            self.gram_schmidt_row_orthogonalization_algorithm(mat, inner_product);
+        let (mut lt, mut mat) = self.orthogonalize_rows(mat, inner_product, true);
 
         for r in 0..mat.rows() {
             let row = mat.get_row(r);
