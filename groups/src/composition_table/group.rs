@@ -303,6 +303,8 @@ impl FiniteGroupMultiplicationTable {
         //The partition of elements where x~y iff <x>=<y> is such that an equivelence class is either a subset of a subgroup or doesnot intersect the subgroup
         let mut distinguished_gens = vec![];
         let mut subgroups: HashMap<Subgroup, Subset> = HashMap::new();
+        let empty = Subset::new_unchecked(self, HashSet::new());
+        subgroups.insert(empty.generated_subgroup().unwrap(), empty);
         for x in self.elems() {
             let singleton_x_subset = Subset::new_unchecked(self, HashSet::from_iter(vec![x]));
             let cyclic_sg = if only_normal {
