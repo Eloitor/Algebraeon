@@ -327,6 +327,9 @@ impl TryReciprocalSignature for RealApproximatePointCanonicalStructure {
     }
 }
 
+/// Refine until both endpoints round to the same floating-point representation.
+/// This may not terminate at a rounding boundary, including zero when every
+/// enclosure straddles zero and the sign cannot be determined.
 impl ComplexSubsetSignature for RealApproximatePointCanonicalStructure {
     fn as_f32_real_and_imaginary_parts(self: &Arc<Self>, z: &Self::Elem) -> (f32, f32) {
         loop {
@@ -338,7 +341,8 @@ impl ComplexSubsetSignature for RealApproximatePointCanonicalStructure {
                 Subset::Interval(interval) => {
                     let a = interval.a().as_f32();
                     let b = interval.b().as_f32();
-                    if a == b {
+                    // Opposite signed zeros do not settle the sign of the result.
+                    if a.to_bits() == b.to_bits() {
                         return (a, 0.0);
                     }
                     z.lock().refine();
@@ -357,7 +361,8 @@ impl ComplexSubsetSignature for RealApproximatePointCanonicalStructure {
                 Subset::Interval(interval) => {
                     let a = interval.a().as_f64();
                     let b = interval.b().as_f64();
-                    if a == b {
+                    // Opposite signed zeros do not settle the sign of the result.
+                    if a.to_bits() == b.to_bits() {
                         return (a, 0.0);
                     }
                     z.lock().refine();
