@@ -50,10 +50,11 @@ impl<K: AlgebraicNumberFieldSignature, const MAXIMAL: bool> OrderWithBasis<K, MA
 
     fn new_impl(anf: Arc<K>, basis: Vec<K::Elem>) -> Result<Arc<Self>, String> {
         let n = anf.n();
+        let full_rank_z_integer_submodule =
+            FullRankIntegerSubmoduleWithBasis::new(anf.clone(), basis)?;
+        let basis = full_rank_z_integer_submodule.basis();
         let products =
             SymmetricMatrix::construct_bottom_left(n, |r, c| anf.mul(&basis[r], &basis[c]));
-        let full_rank_z_integer_submodule =
-            FullRankIntegerSubmoduleWithBasis::new_unchecked(anf, basis);
 
         let products = products.map(|p| {
             full_rank_z_integer_submodule
