@@ -382,13 +382,13 @@ where
         .factor(&prim)
         .into_unit_and_powers()
     {
-        let mut fof_unit = prim_unit.apply_map(|c| fof_inclusion.image(c));
+        let fof_unit = prim_unit.apply_map(|c| fof_inclusion.image(c));
         let mut fof_factors = vec![];
         for (factor, power) in prim_factors {
+            // The constructor moves the unit of each factor to the overall
+            // unit, raising it to the corresponding multiplicity.
             let fof_factor = factor.apply_map(|c| fof_inclusion.image(c));
-            let (fof_factor_unit, fof_factor_prim) = poly_ring.factor_fav_assoc(&fof_factor);
-            poly_ring.mul_mut(&mut fof_unit, &fof_factor_unit);
-            fof_factors.push((fof_factor_prim, power));
+            fof_factors.push((fof_factor, power));
         }
 
         poly_ring.factorizations().new_unit_and_powers_unchecked(
